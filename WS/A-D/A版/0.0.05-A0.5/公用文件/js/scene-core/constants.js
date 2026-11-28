@@ -61,17 +61,12 @@ const BLACK_ENEMY_BULLET_MAX_DISTANCE = 2000;
 
 // 基础伤害
 const BASE_ATTACK_DAMAGE = 10;
-const BASE_BRICK_DAMAGE = 50;
 
-// 砖头技能
-const BRICK_W = 20, BRICK_H = 12;
-const BRICK_SPD = 6;
-const BRICK_BACK = 30;
-const BRICK_GRAV = 0.05;
-const BRICK_CD = 5000;
+// 箭矢飞行重力
+const ARROW_FLY_GRAV = 0.05;
 
 // 弓箭重力
-const ARROW_GRAV = BRICK_GRAV * 0.5;
+const ARROW_GRAV = 0.025;
 
 // BOSS
 const BOSS_SIZE = 200;
@@ -100,11 +95,8 @@ let boss = null;
 let damageNumbers = [];
 
 // 鼠标/键盘状态
-let charging = false;
-let previewBrick = { worldX: 0, worldY: 0, angle: 0, active: false };
 let mouseScreenX = 0, mouseScreenY = 0;
 let left = false, right = false, jumpUsed = false, shiftDown = false, arrowDown = false;
-let lastBrick = 0;
 
 // 激光
 let lasers = [];
@@ -162,14 +154,6 @@ let saveStarImage = null;
 
 // 辅助函数
 function rectCollide(a, b) { return !(b.x >= a.x + a.w || b.x + b.w <= a.x || b.y >= a.y + a.h || b.y + b.h <= a.y); }
-function brickHitEnemy(b, e) {
-    let cx = b.x + b.w/2, cy = b.y + b.h/2;
-    let r = Math.hypot(b.w, b.h)/2;
-    let ex = Math.max(e.x, Math.min(cx, e.x+e.w));
-    let ey = Math.max(e.y, Math.min(cy, e.y+e.h));
-    let dx = cx - ex, dy = cy - ey;
-    return dx*dx + dy*dy < r*r;
-}
 
 // 渲染与镜头辅助常量
 const DEAD_ZONE_LEFT = VIEW_W / 3;

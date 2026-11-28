@@ -401,44 +401,6 @@ function drawScene() {
         });
     }
 
-    // 砖头预览
-    if (charging && previewBrick.active) {
-        let sx = previewBrick.worldX - cameraX, sy = previewBrick.worldY;
-        ctx.save();
-        ctx.translate(sx + BRICK_W / 2, sy + BRICK_H / 2);
-        ctx.rotate(previewBrick.angle);
-        ctx.globalAlpha = 0.6;
-        ctx.fillStyle = '#cd853f';
-        ctx.fillRect(-BRICK_W / 2, -BRICK_H / 2, BRICK_W, BRICK_H);
-        ctx.restore();
-        let pcx = player.x, pcy = player.y + player.h / 2,
-            tx = mouseScreenX + cameraX, ty = mouseScreenY,
-            dx = tx - pcx, dy = ty - pcy, len = Math.hypot(dx, dy);
-        if (len > 0.001) {
-            let nx = dx / len, ny = dy / len,
-                sx2 = previewBrick.worldX + BRICK_W / 2, sy2 = previewBrick.worldY + BRICK_H / 2,
-                vx = nx * BRICK_SPD, vy = ny * BRICK_SPD;
-            ctx.beginPath();
-            ctx.strokeStyle = '#aaa';
-            ctx.setLineDash([4, 4]);
-            ctx.lineWidth = 1.5;
-            let x = sx2, y = sy2, vxs = vx, vys = vy;
-            ctx.moveTo(x - cameraX, y);
-            for (let t = 0.1; t <= 2.0; t += 0.1) {
-                vys += BRICK_GRAV * 0.1;
-                x += vxs * 0.1;
-                y += vys * 0.1;
-                ctx.lineTo(x - cameraX, y);
-            }
-            ctx.stroke();
-            ctx.setLineDash([]);
-            ctx.fillStyle = '#fff';
-            ctx.beginPath();
-            ctx.arc(x - cameraX, y, 3, 0, 2 * Math.PI);
-            ctx.fill();
-        }
-    }
-
     // BOSS
     if (boss) {
         let sx = boss.x - cameraX;

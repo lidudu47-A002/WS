@@ -18,8 +18,6 @@ function getSkillMultiplier() {
     return mult;
 }
 
-function getBrickDamage() { return Math.floor(BASE_BRICK_DAMAGE * getSkillMultiplier()); }
-
 function addKillReward(type, isSmall) {
     let goldGain = Math.floor(Math.random() * 5) + 1;
     gold += goldGain;

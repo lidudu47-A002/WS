@@ -1,6 +1,5 @@
 // ---------- 主游戏循环及事件 ----------
 let mouseLeftClicked = false;
-let mouseRightClicked = false;
 
 // 垂直镜头偏移
 let cameraY = 0;
@@ -402,12 +401,6 @@ function summonEnemies(count, type, targetChunk, customHP, customWeapon) {
     if (typeof checkAchievements === 'function') checkAchievements();
 }
 
-function updatePreview() {
-    let pcx = player.x, pcy = player.y+player.h/2, tw = mouseScreenX+cameraX, th = mouseScreenY, dx = tw-pcx, dy = th-pcy, len = Math.hypot(dx,dy);
-    if (len>0.001) { let nx=dx/len, ny=dy/len; previewBrick.worldX = pcx - nx*BRICK_BACK; previewBrick.worldY = pcy - ny*BRICK_BACK; previewBrick.angle = Math.atan2(dy,dx); previewBrick.active = true; }
-    else previewBrick.active = false;
-}
-
 function toggleCharacterPanel() {
     characterPanelOpen = !characterPanelOpen;
     if (characterPanelOpen) characterSelectOption = 0;
@@ -496,7 +489,7 @@ function updateCompoundBowAim() {
     }
     compoundBowTargetX = mouseWorldX;
     compoundBowTargetY = mouseWorldY;
-    let result = getCompoundBowPrediction(startX, startY, mouseWorldX, mouseWorldY, BRICK_GRAV, WORLD_H - GROUND_Y_OFFSET);
+    let result = getCompoundBowPrediction(startX, startY, mouseWorldX, mouseWorldY, ARROW_FLY_GRAV, WORLD_H - GROUND_Y_OFFSET);
     if (result) {
         compoundBowPreviewX = result.x;
         compoundBowPreviewY = result.y;
@@ -538,7 +531,7 @@ function fireCompoundBow() {
         img: arrowImg,
         life: 120,
         hasHit: false,
-        gravity: BRICK_GRAV
+        gravity: ARROW_FLY_GRAV
     });
     player.attacking = true;
     player.attackStart = performance.now();
@@ -734,7 +727,6 @@ canvas.addEventListener('mousemove', function(e) {
     let r = canvas.getBoundingClientRect(), sx = canvas.width/r.width, sy = canvas.height/r.height;
     mouseScreenX = Math.min(Math.max(0, (e.clientX-r.left)*sx), VIEW_W);
     mouseScreenY = Math.min(Math.max(0, (e.clientY-r.top)*sy), VIEW_H);
-    if (charging) updatePreview();
 });
 
 canvas.addEventListener('mousedown', function(e) {
@@ -756,11 +748,6 @@ canvas.addEventListener('mousedown', function(e) {
         }
         mouseLeftClicked = true;
         if (!player.attacking) performWeaponAttack();
-    } else if (e.button===2) {
-        e.preventDefault();
-        mouseRightClicked = true;
-        charging=true;
-        updatePreview();
     }
 });
 
@@ -776,18 +763,11 @@ canvas.addEventListener('mouseup', function(e) {
         fireCompoundBow();
         return;
     }
-    if (e.button===2 && charging) {
-        e.preventDefault(); let now=performance.now(); if (now-lastBrick<BRICK_CD) { charging=false; return; } lastBrick=now;
-        let pcx=player.x, pcy=player.y+player.h/2, tw=mouseScreenX+cameraX, th=mouseScreenY, dx=tw-pcx, dy=th-pcy, len=Math.hypot(dx,dy);
-        if (len>0.001) { let nx=dx/len, ny=dy/len; projectiles.push({ x:previewBrick.worldX, y:previewBrick.worldY, vx:nx*BRICK_SPD, vy:ny*BRICK_SPD, angle:previewBrick.angle, w:BRICK_W, h:BRICK_H, damage:getBrickDamage(), isEnemy:false }); }
-        charging=false;
-    }
 });
 
 canvas.addEventListener('contextmenu', function(e) { e.preventDefault(); });
 canvas.addEventListener('mouseleave', function() {
     if (typeof invCancelDrag === 'function') invCancelDrag();
-    charging=false;
     if (compoundBowCharging) {
         compoundBowCharging = false;
         compoundBowHitEnemy = null;
@@ -1032,7 +1012,7 @@ window.addEventListener('keyup', function(e) {
 })();
 
 function onBlur() {
-    left=right=shiftDown=arrowDown=jumpUsed=jumpHeld=charging=false;
+    left=right=shiftDown=arrowDown=jumpUsed=jumpHeld=false;
     window.gliding = false;
     shopPanel.style.display='none';
     window.shopPanelOpen = false;
@@ -1040,7 +1020,6 @@ function onBlur() {
     talentOpen = false;
     achievementOpen = false;
     mouseLeftClicked = false;
-    mouseRightClicked = false;
     if (typeof window.isCommandActive === 'function' && window.isCommandActive()) window.closeCommandUI();
     compoundBowCharging = false;
     compoundBowHitEnemy = null;

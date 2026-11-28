@@ -255,36 +255,6 @@ function updateProjectiles() {
             if (hit) projectiles.splice(i, 1);
             continue;
         }
-        
-        // ===== 砖头投射物 =====
-        b.vy += BRICK_GRAV;
-        b.x += b.vx;
-        b.y += b.vy;
-        if (b.x < -50 || b.x > WORLD_W+50 || b.y < -50 || b.y > WORLD_H+50) {
-            projectiles.splice(i,1);
-            continue;
-        }
-        let hit = false, brickDamage = getBrickDamage();
-        for (let e of enemies) {
-            if (brickHitEnemy(b, e)) {
-                if (e.canBeDamaged !== false) {
-                    Dot.deal(e, brickDamage);
-                    e.stun = STUN_DUR;
-                    e.hitFlash = 5;
-                    triggerPriestEffects(e, brickDamage);
-                    triggerIceWingsFreeze(e);
-                }
-                hit = true;
-                break;
-            }
-        }
-        if (!hit && boss && brickHitEnemy(b, boss)) {
-            Dot.deal(boss, brickDamage);
-            hit = true;
-            triggerPriestEffects(boss, brickDamage);
-            triggerIceWingsFreeze(boss);
-        }
-        if (hit) projectiles.splice(i,1);
     }
 
     // ===== 黑洞权杖：黑洞区域（持续伤害 + 吸附） =====

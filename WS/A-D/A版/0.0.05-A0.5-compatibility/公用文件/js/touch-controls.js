@@ -1,0 +1,476 @@
+/* =====================================================================
+ * touch-controls.js —— 主游戏（Black room / prison 单入口）触屏操作层
+ *
+ * 只在触屏设备上创建 UI（WSTouch.isTouchDevice()），桌面端一行都不执行，
+ * 键鼠玩法与手感完全保持原样。
+ *
+ * 行为要点：
+ *  1) 摇杆：只取水平分量驱动左右移动，带死区；拖出底盘依然有效；
+ *  2) 攻击键：独立按钮（不做"单击屏幕攻击"），按下时做方向检测 ——
+ *     先看当前朝向近身是否有目标，其次是摇杆方向，最后自动转向最近的敌人，
+ *     远程武器同时把虚拟准星对准目标，避免空挥与误触；
+ *  3) 跳跃 / 蹲下 / 全部面板快捷键都做成半透明按钮，跳到功能菜单里，避免遮挡；
+ *  4) 多点同时操作：每个控件独立处理自己的触点，互不打断；
+ *  5) 任一弹窗打开时触屏 UI 自动淡出并禁用，关闭后恢复；
+ *  6) 背包（canvas 内绘制）在触屏上通过触摸坐标转发，可正常拖拽物品。
+ * ===================================================================== */
+(function () {
+    'use strict';
+
+    var T = window.WSTouch;
+    if (!T || !T.isTouchDevice()) return;
+
+    /* ------------------------------------------------------------------
+     * 跨脚本全局状态的安全读取（game-loop.js 等使用 let 全局绑定）
+     * ------------------------------------------------------------------ */
+    function getPlayer() { try { return player; } catch (e) { return null; } }
+    function getEnemies() { try { return enemies; } catch (e) { return null; } }
+    function getBoss() { try { return boss; } catch (e) { return null; } }
+    function getCameraX() { try { return cameraX || 0; } catch (e) { return 0; } }
+    function viewSize() {
+        try { return { w: VIEW_W, h: VIEW_H }; } catch (e) { return { w: 800, h: 400 }; }
+    }
+
+    var STICK_DEAD = 0.22;      // 水平方向触发阈值（摇杆内部已做 0.18 死区）
+    var NEAR_REACH = 96;         // "当前朝向已经有目标"的判定距离
+    var AUTO_RANGE = 280;        // 自动转身搜索最近敌人的范围
+
+    var root = null, stick = null, menu = null, menuBtn = null;
+    var dir = 0;
+    var attackHeld = false;
+    var lastBlocked = false;
+    var statusTimer = 0;
+
+    /* ------------------------------------------------------------------
+     * 事件派发：复用既有键盘路径，避免重写一套移动/跳跃逻辑
+     * ------------------------------------------------------------------ */
+    function press(code, type) {
+        try {
+            window.dispatchEvent(new KeyboardEvent(type, { code: code, bubbles: true, cancelable: true }));
+        } catch (e) { }
+    }
+    function tapKey(code) {
+        press(code, 'keydown');
+        setTimeout(function () { press(code, 'keyup'); }, 60);
+    }
+
+    function setDir(next) {
+        next = next || 0;
+        if (next === dir) return;
+        if (dir === -1) press('KeyA', 'keyup');
+        if (dir === 1) press('KeyD', 'keyup');
+        dir = next;
+        if (dir === -1) press('KeyA', 'keydown');
+        if (dir === 1) press('KeyD', 'keydown');
+    }
+
+    function releaseAll() {
+        setDir(0);
+        try { shiftDown = false; } catch (e) { }
+        try { jumpHeld = false; jumpUsed = false; } catch (e) { }
+        try { if (compoundBowCharging) { compoundBowCharging = false; compoundBowHitEnemy = null; } } catch (e) { }
+        attackHeld = false;
+        if (stick) stick.reset();
+    }
+
+    /* ------------------------------------------------------------------
+     * 弹窗状态：任一浮层打开时淡出触屏 UI
+     * ------------------------------------------------------------------ */
+    function blocked() {
+        if (window.gachaPanelOpen || window.petPanelOpen || window.gamePanelOpen ||
+            window.shopPanelOpen || window.codeEditorOpen) return true;
+        try {
+            if (characterPanelOpen || talentOpen || achievementOpen || victory || gameOver) return true;
+        } catch (e) { }
+        if (typeof window.isCommandActive === 'function' && window.isCommandActive()) return true;
+        if (menu && menu.isOpen()) return true;
+        if (T.isLayoutPanelOpen()) return true;
+        return false;
+    }
+
+    function syncDim() {
+        var b = blocked();
+        if (b === lastBlocked) return;
+        lastBlocked = b;
+        if (root) root.classList.toggle('ws-dim', b);
+        if (b) releaseAll();
+    }
+
+    /* ------------------------------------------------------------------
+     * 攻击方向检测
+     * ------------------------------------------------------------------ */
+    function enemyList() {
+        var out = [];
+        var arr = getEnemies();
+        if (arr && arr.length) {
+            for (var i = 0; i < arr.length; i++) {
+                var e = arr[i];
+                if (e && e.hp > 0 && !e.dead) out.push(e);
+            }
+        }
+        var b = getBoss();
+        if (b && b.hp > 0 && !b.dead) out.push(b);
+        return out;
+    }
+
+    function centerOf(o) { return o.x + (o.w || 0) / 2; }
+
+    /* 返回 { facing, target } */
+    function pickFacing(p) {
+        var cx = centerOf(p);
+        var stickDir = stick && stick.axis.x > STICK_DEAD ? 1 : (stick && stick.axis.x < -STICK_DEAD ? -1 : 0);
+        var pref = stickDir || (p.facing || 1);
+        var list = enemyList();
+        if (!list.length) return { facing: pref, target: null };
+
+        /* 在指定方向上取最近目标 */
+        function nearestInDir(dirSign, range) {
+            var best = null, bd = Infinity;
+            for (var i = 0; i < list.length; i++) {
+                var dx = (centerOf(list[i]) - cx) * dirSign;
+                if (dx < -10) continue;                  // 目标在反方向
+                if (Math.abs(dx) > range) continue;
+                if (Math.abs(dx) < bd) { bd = Math.abs(dx); best = list[i]; }
+            }
+            return best;
+        }
+
+        /* ① 当前朝向（或摇杆方向）近身已有目标 → 就用它 */
+        var near = nearestInDir(pref, NEAR_REACH);
+        if (near) return { facing: pref, target: near };
+
+        /* ② 摇杆有方向时，沿摇杆方向找 */
+        if (stickDir) {
+            var inStick = nearestInDir(stickDir, AUTO_RANGE);
+            return { facing: stickDir, target: inStick || null };
+        }
+
+        /* ③ 自动转向最近敌人（不分方向） */
+        var best = null, bd = Infinity;
+        for (var j = 0; j < list.length; j++) {
+            var d = Math.abs(centerOf(list[j]) - cx);
+            if (d < bd) { bd = d; best = list[j]; }
+        }
+        if (best && bd <= AUTO_RANGE) {
+            return { facing: centerOf(best) >= cx ? 1 : -1, target: best };
+        }
+        return { facing: pref, target: null };
+    }
+
+    function aimAt(target, p, facing) {
+        var cam = getCameraX();
+        var vs = viewSize();
+        var sx, sy;
+        if (target) {
+            sx = centerOf(target) - cam;
+            sy = target.y + (target.h || 0) / 2;
+        } else {
+            sx = centerOf(p) - cam + facing * 260;
+            sy = p.y + (p.h || 0) / 2;
+        }
+        sx = Math.max(0, Math.min(vs.w, sx));
+        sy = Math.max(0, Math.min(vs.h, sy));
+        try { mouseScreenX = sx; mouseScreenY = sy; } catch (e) { }
+    }
+
+    function isCompoundBow() {
+        try { return !!(currentWeapon && currentWeapon.isCompound); } catch (e) { return false; }
+    }
+
+    function doFacingAttack() {
+        var p = getPlayer();
+        if (!p) return;
+        if (typeof performWeaponAttack !== 'function') return;
+        try { if (p.attacking) return; } catch (e) { }
+        var pick = pickFacing(p);
+        if (pick.facing && p.facing !== pick.facing) p.facing = pick.facing;
+        aimAt(pick.target, p, pick.facing || 1);
+        try { performWeaponAttack(); } catch (e) { }
+    }
+
+    /* ------------------------------------------------------------------
+     * UI
+     * ------------------------------------------------------------------ */
+    function buildAttackButton() {
+        T.makeBtn({
+            id: 'atk',
+            label: '攻',
+            sub: '击',
+            size: 92,
+            right: 20,
+            bottom: 96,
+            zIndex: 9100,
+            onDown: function () {
+                if (blocked()) return;
+                if (statusAndGameEnded()) return;
+                /* 复合弓：按住蓄力，松手发射（与桌面左键一致） */
+                if (isCompoundBow()) {
+                    try {
+                        compoundBowCharging = true;
+                        compoundBowHitEnemy = null;
+                        if (typeof updateCompoundBowAim === 'function') updateCompoundBowAim();
+                    } catch (e) { }
+                    attackHeld = true;
+                    return;
+                }
+                attackHeld = true;
+                doFacingAttack();
+            },
+            onUp: function () {
+                if (!attackHeld) return;
+                attackHeld = false;
+                if (isCompoundBow()) {
+                    try {
+                        if (typeof compoundBowCharging !== 'undefined' && compoundBowCharging) {
+                            if (typeof fireCompoundBow === 'function') fireCompoundBow();
+                        }
+                    } catch (e) { }
+                }
+            }
+        });
+    }
+
+    function statusAndGameEnded() {
+        try { if (victory || gameOver) return true; } catch (e) { }
+        return false;
+    }
+
+    function buildActionButtons() {
+        T.makeBtn({
+            id: 'jump',
+            label: '跳',
+            sub: '跃',
+            size: 76,
+            right: 124,
+            bottom: 116,
+            zIndex: 9100,
+            onDown: function () {
+                if (blocked() || statusAndGameEnded()) return;
+                press('Space', 'keydown');
+            },
+            onUp: function () {
+                press('Space', 'keyup');
+            }
+        });
+
+        T.makeBtn({
+            id: 'duck',
+            label: '蹲',
+            size: 54,
+            right: 28,
+            bottom: 200,
+            zIndex: 9100,
+            onDown: function () {
+                if (blocked() || statusAndGameEnded()) return;
+                press('ShiftLeft', 'keydown');
+            },
+            onUp: function () {
+                press('ShiftLeft', 'keyup');
+            }
+        });
+
+        T.makeBtn({
+            id: 'bag',
+            label: '背包',
+            sub: 'E',
+            size: 58,
+            right: 104,
+            bottom: 206,
+            zIndex: 9100,
+            onClick: function () {
+                if (statusAndGameEnded()) return;
+                tapKey('KeyE');
+            }
+        });
+    }
+
+    function buildTopBar() {
+        menuBtn = T.makeBtn({
+            id: 'menuBtn',
+            label: '菜单',
+            pill: true,
+            size: 34,
+            width: 62,
+            right: 10,
+            top: 10,
+            zIndex: 9150,
+            onClick: function () {
+                if (menu) menu.toggle();
+            }
+        });
+
+        T.makeBtn({
+            id: 'gearBtn',
+            label: '设置',
+            pill: true,
+            size: 34,
+            width: 62,
+            right: 78,
+            top: 10,
+            zIndex: 9150,
+            onClick: function () {
+                if (menu) menu.close();
+                T.openLayoutPanel();
+            }
+        });
+    }
+
+    function buildMenu() {
+        function item(label, sub, fn, closeAfter) {
+            return {
+                label: label,
+                sub: sub,
+                onClick: function () {
+                    if (statusAndGameEnded() && !(sub === 'S' || sub === 'L')) { if (closeAfter !== false) closeMenu(); return; }
+                    try { fn(); } catch (e) { }
+                    if (closeAfter !== false) closeMenu();
+                }
+            };
+        }
+        function closeMenu() { if (menu) menu.close(); }
+
+        menu = T.makeMenu({
+            id: 'wsMenu',
+            title: '快捷操作（触屏）',
+            items: [
+                item('角色', 'P', function () { tapKey('KeyP'); }),
+                item('商店', 'H', function () { tapKey('KeyH'); }),
+                item('抽卡', 'R', function () { tapKey('KeyR'); }),
+                item('宠物', 'V', function () { tapKey('KeyV'); }),
+                item('天赋', 'Z', function () { tapKey('KeyZ'); }),
+                item('成就', 'X', function () { tapKey('KeyX'); }),
+                item('状态', 'F', function () {
+                    /* 桌面端是"按住 F 显示"，触屏改为点一下显示 2 秒 */
+                    if (typeof showStatusPanel === 'function') showStatusPanel();
+                    if (statusTimer) clearTimeout(statusTimer);
+                    statusTimer = setTimeout(function () {
+                        if (typeof hideStatusPanel === 'function') hideStatusPanel();
+                    }, 2000);
+                }, false),
+                item('指令台', 'T', function () { tapKey('KeyT'); }),
+                item('存档', 'S', function () { tapKey('KeyS'); }),
+                item('读档', 'L', function () { tapKey('KeyL'); }),
+                item('药水1', '1', function () { tapKey('Digit1'); }),
+                item('药水2', '2', function () { tapKey('Digit2'); }),
+                item('药水3', '3', function () { tapKey('Digit3'); }),
+                item('药水4', '4', function () { tapKey('Digit4'); }),
+                item('药水5', '5', function () { tapKey('Digit5'); }),
+                item('收起', '×', function () { }, false)
+            ]
+        });
+    }
+
+    /* ------------------------------------------------------------------
+     * 摇杆 → 左右移动
+     * ------------------------------------------------------------------ */
+    function buildStick() {
+        stick = T.makeStick({
+            radius: 68,
+            maxR: 50,
+            deadzone: 0.18,
+            hint: '移动',
+            onMove: function (axis) {
+                if (blocked() || statusAndGameEnded()) { setDir(0); return; }
+                var next = axis.x > STICK_DEAD ? 1 : (axis.x < -STICK_DEAD ? -1 : 0);
+                setDir(next);
+            }
+        });
+    }
+
+    /* ------------------------------------------------------------------
+     * 背包（canvas 内绘制）触摸转发
+     * ------------------------------------------------------------------ */
+    function bindCanvasBridge() {
+        var cv = document.getElementById('gameCanvas');
+        if (!cv) return;
+
+        function toScreen(touch) {
+            var r = cv.getBoundingClientRect();
+            var sx = (touch.clientX - r.left) * (cv.width / (r.width || 1));
+            var sy = (touch.clientY - r.top) * (cv.height / (r.height || 1));
+            return {
+                x: Math.max(0, Math.min(cv.width, sx)),
+                y: Math.max(0, Math.min(cv.height, sy))
+            };
+        }
+
+        cv.addEventListener('touchstart', function (ev) {
+            var t = ev.changedTouches && ev.changedTouches[0];
+            /* 触屏设备上一律阻止默认行为：既避免页面缩放/滚动，也阻止浏览器
+               补发合成鼠标事件（mousedown 会触发攻击，等于"单击屏幕攻击"）。 */
+            ev.preventDefault();
+            if (!window.gamePanelOpen || !t) return;
+            var p = toScreen(t);
+            try { mouseScreenX = p.x; mouseScreenY = p.y; } catch (e) { }
+            if (typeof invMouseDown === 'function') invMouseDown(p.x, p.y);
+        }, { passive: false });
+
+        cv.addEventListener('touchmove', function (ev) {
+            if (!window.gamePanelOpen) return;
+            var t = ev.changedTouches && ev.changedTouches[0];
+            if (!t) return;
+            ev.preventDefault();
+            var p = toScreen(t);
+            try { mouseScreenX = p.x; mouseScreenY = p.y; } catch (e) { }
+        }, { passive: false });
+
+        cv.addEventListener('touchend', function (ev) {
+            if (!window.gamePanelOpen) return;
+            ev.preventDefault();
+            if (typeof invMouseUp === 'function') invMouseUp();
+        }, { passive: false });
+    }
+
+    /* ------------------------------------------------------------------
+     * 竖屏提示（不阻塞操作）
+     * ------------------------------------------------------------------ */
+    function portraitTip() {
+        if (window.innerHeight <= window.innerWidth) return;
+        var el = document.createElement('div');
+        el.textContent = '横屏体验更佳（可继续在当前方向操作）';
+        el.style.cssText = [
+            'position:fixed', 'left:50%', 'top:calc(58px + env(safe-area-inset-top,0px))',
+            'transform:translateX(-50%)', 'z-index:9600', 'padding:7px 14px',
+            'border-radius:999px', 'background:rgba(8,14,24,.82)',
+            'border:1px solid rgba(150,190,255,.3)', 'color:rgba(215,232,255,.9)',
+            'font:500 12px/1.2 system-ui,-apple-system,"Microsoft YaHei",sans-serif',
+            'pointer-events:none', 'transition:opacity .5s ease', 'opacity:1'
+        ].join(';');
+        document.body.appendChild(el);
+        setTimeout(function () {
+            el.style.opacity = '0';
+            setTimeout(function () {
+                if (el.parentNode) el.parentNode.removeChild(el);
+            }, 600);
+        }, 3200);
+    }
+
+    /* ------------------------------------------------------------------
+     * 启动
+     * ------------------------------------------------------------------ */
+    function boot() {
+        root = T.ensureRoot();
+        if (!root) return;
+
+        buildStick();
+        buildAttackButton();
+        buildActionButtons();
+        buildTopBar();
+        buildMenu();
+        bindCanvasBridge();
+        portraitTip();
+
+        /* 帧率无关的轻量轮询：弹窗状态变化时淡出/恢复触屏 UI */
+        setInterval(syncDim, 160);
+
+        /* 布局尺寸变化（旋转屏幕）后重排 */
+        window.addEventListener('resize', function () { T.apply(); });
+        window.addEventListener('orientationchange', function () { setTimeout(function () { T.apply(); }, 260); });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot, { once: true });
+    } else {
+        boot();
+    }
+})();

@@ -37,13 +37,11 @@
             adv: false,
             scene: 2,
             title: '鼠标决定你怎么打',
-            desc: '所有攻击都朝着你面朝的方向出手。近战负责贴脸，砖块负责隔空拆人。',
-            caption: '近战挥砍 · 蓄力砖块',
-            keys: ['鼠标左键', '鼠标右键'],
+            desc: '近战攻击朝着你面朝的方向出手，贴脸才能打到。',
+            caption: '近战挥砍',
+            keys: ['鼠标左键'],
             points: [
-                '左键近战挥砍；挥空时若前方 20~150 像素内有敌人，会自动突进追击并补一刀',
-                '右键蓄力后松手投掷砖块，基础伤害 50，远高于普攻的 10',
-                '砖块冷却 5 秒，留着招呼血厚的敌人'
+                '左键近战挥砍；挥空时若前方 20~150 像素内有敌人，会自动突进追击并补一刀'
             ]
         },
         {
@@ -421,18 +419,6 @@
         ctx.fillRect(x + 16, y + 9, 4, 5);
     }
 
-    function drawBrick(x, y) {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(0.5);
-        ctx.shadowColor = 'rgba(140, 220, 255, 0.6)';
-        ctx.shadowBlur = 12;
-        ctx.fillStyle = '#bfe6ff';
-        rr(-7, -9, 14, 18, 3);
-        ctx.fill();
-        ctx.restore();
-    }
-
     function drawCoin(x, y) {
         ctx.save();
         ctx.shadowColor = 'rgba(255, 200, 60, 0.6)';
@@ -665,20 +651,14 @@
             var ap = (stepT % 1.5) / 1.5;
             var swing = ap < 0.32 ? Math.sin((ap / 0.32) * Math.PI) : 0;
             drawPlayer(148, GROUND - 30, 1, swing);
-            var bp = (stepT % 2.6) / 2.6;
-            if (bp < 0.46) {
-                var q = bp / 0.46;
-                drawBrick(186 + q * 108, GROUND - 44 - Math.sin(q * Math.PI) * 24);
-            }
             var flash = 0;
-            if (bp > 0.46 && bp < 0.6) flash = 1;
-            else if (bp >= 0.6) flash = 0;
+            if (ap > 0.32 && ap < 0.5) flash = 1;
             drawEnemy(300, GROUND - 26, flash);
             if (flash > 0) {
                 ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
                 ctx.lineWidth = 2;
                 ctx.beginPath();
-                ctx.arc(313, GROUND - 13, 22 + (bp - 0.46) * 90, 0, Math.PI * 2);
+                ctx.arc(313, GROUND - 13, 22 + (ap - 0.32) * 90, 0, Math.PI * 2);
                 ctx.stroke();
             }
         } else if (i === 3) {
