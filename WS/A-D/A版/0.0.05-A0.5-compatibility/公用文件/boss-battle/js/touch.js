@@ -129,6 +129,25 @@ const Touch = (function () {
         }
     }
 
+    function registerPanels() {
+        if (!hasT() || typeof WSTouch.registerPanel !== 'function') return;
+        // 设置面板：自带 ✖ 关闭，同时支持"点面板外空白即退出"
+        WSTouch.registerPanel({
+            name: 'bossSettings',
+            ownClose: true,
+            isOpen: function() {
+                const p = document.getElementById('globalSettingsPanel');
+                return !!p && p.style.display === 'block';
+            },
+            close: function() {
+                const p = document.getElementById('globalSettingsPanel');
+                if (p) p.style.display = 'none';
+            },
+            el: '#globalSettingsPanel'
+        });
+        // 面板关闭后松开射击键，避免退出弹窗后卡住按住状态
+        WSTouch.onPanelClosed(function() { setMouseDown(false); });
+    }
     function createUI() {
         if (!IS_TOUCH_DEVICE) return;
         if (!hasT()) return;
@@ -137,6 +156,7 @@ const Touch = (function () {
         if (!rootRef) return;
         buildStick();
         buildButtons();
+        registerPanels();
         document.body.classList.add('touch-device');
         syncFightVisibility();
         setInterval(syncFightVisibility, 300);

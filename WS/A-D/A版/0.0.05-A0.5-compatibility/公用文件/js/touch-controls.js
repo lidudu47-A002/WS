@@ -448,6 +448,175 @@
     /* ------------------------------------------------------------------
      * 启动
      * ------------------------------------------------------------------ */
+    /* ------------------------------------------------------------------
+     * 面板登记：统一"点空白即退出"，无关闭入口的面板补半透明"✕ 关闭"
+     * --------------------------------------------------------------
+     * 登记顺序即层级优先级（后登记的先关）。仅触屏执行，桌面端不登记，
+     * 原有键鼠关闭路径（P/H/E/T/Z/X/R/V/F/Esc）完全不变。
+     * ------------------------------------------------------------------ */
+    function registerPanels() {
+        if (!T || typeof T.registerPanel !== 'function') return;
+
+        function shopEl() {
+            var sp = null;
+            try { sp = shopPanel; } catch (e) { }
+            if (!sp) return null;
+            return sp.querySelector('.shop-content') || sp;
+        }
+        /* 画布内绘制的面板：屏幕坐标换算画布坐标后判断是否点在面板矩形内 */
+        function inCanvasRect(rectFn) {
+            return function (x, y) {
+                var c = document.getElementById('gameCanvas');
+                if (!c) return true;
+                var r = c.getBoundingClientRect();
+                if (!r || !r.width || !r.height) return true;
+                var ux = (x - r.left) * (c.width / r.width);
+                var uy = (y - r.top) * (c.height / r.height);
+                var b = rectFn(c.width, c.height);
+                return ux >= b.x && ux <= b.x + b.w && uy >= b.y && uy <= b.y + b.h;
+            };
+        }
+        function readVar(name) {
+            try { return eval(name); } catch (e) { return undefined; }
+        }
+
+        /* 任一面板关闭后的统一善后：释放按键、清掉遮罩、恢复触屏按钮 */
+        T.onPanelClosed(function () {
+            if (statusTimer) { clearTimeout(statusTimer); statusTimer = 0; }
+            releaseAll();
+            lastBlocked = null;      /* 强制下一轮 syncDim 重新计算并撤掉 ws-dim */
+            syncDim();
+            setTimeout(syncDim, 60);
+        });
+
+        /* 1) 状态面板（F）：桌面按住显示，触屏点开 2 秒，也支持点空白关闭 */
+        T.registerPanel({
+            name: 'status',
+            isOpen: function () { return !!window.panelVisible; },
+            close: function () {
+                if (statusTimer) { clearTimeout(statusTimer); statusTimer = 0; }
+                if (typeof hideStatusPanel === 'function') hideStatusPanel();
+                try { window.panelVisible = false; } catch (e) { }
+            },
+            el: '#statusPanel'
+        });
+
+        /* 2) 商店（H）：自身有"关闭商店"按钮，外加点空白关闭 */
+        T.registerPanel({
+            name: 'shop',
+            ownClose: true,
+            isOpen: function () { return !!window.shopPanelOpen; },
+            close: function () {
+                var sp = null;
+                try { sp = shopPanel; } catch (e) { }
+                if (sp) sp.style.display = 'none';
+                window.shopPanelOpen = false;
+            },
+            el: shopEl
+        });
+
+        /* 3) 指令台（T）：整屏遮罩 + 居中输入框，点框外即关，触屏补统一关闭按钮 */
+        T.registerPanel({
+            name: 'command',
+            isOpen: function () { return typeof window.isCommandActive === 'function' && window.isCommandActive(); },
+            close: function () {
+                if (typeof window.closeCommandUI === 'function') window.closeCommandUI();
+                window.commandInputActive = false;
+            },
+            el: '#wsCommandBox'
+        });
+
+        /* 3b) 控制台 / 代码编辑器：自带"✖ 关闭"，点空白同样关闭 */
+        T.registerPanel({
+            name: 'consoleEditor',
+            ownClose: true,
+            isOpen: function () { return !!window.codeEditorOpen; },
+            close: function () {
+                if (typeof window.closeCodeEditor === 'function') window.closeCodeEditor();
+                var p = document.getElementById('pythonCodeEditor');
+                if (p) { p.classList.remove('active'); p.style.display = 'none'; }
+                window.codeEditorOpen = false;
+            },
+            el: function () {
+                var p = document.getElementById('pythonCodeEditor');
+                return p ? (p.querySelector('.editor-container') || p) : null;
+            }
+        });
+
+        /* 4) 宠物（V）：自带 ✖，点空白关闭 */
+        T.registerPanel({
+            name: 'pet',
+            ownClose: true,
+            isOpen: function () { return !!window.petPanelOpen; },
+            close: function () {
+                if (typeof window.closePetPanel === 'function') window.closePetPanel();
+                else window.petPanelOpen = false;
+            },
+            el: '#petPanel'
+        });
+
+        /* 5) 抽卡（R）：自带 ✖，点空白关闭 */
+        T.registerPanel({
+            name: 'gacha',
+            ownClose: true,
+            isOpen: function () { return !!window.gachaPanelOpen; },
+            close: function () {
+                if (typeof window.closeGachaPanel === 'function') window.closeGachaPanel();
+                else window.gachaPanelOpen = false;
+            },
+            el: '#gachaPanel'
+        });
+
+        /* 6) 背包（E）：canvas 内绘制，没有关闭按钮 → 补"✕ 关闭" */
+        T.registerPanel({
+            name: 'inventory',
+            canvas: true,
+            isOpen: function () { return !!window.gamePanelOpen; },
+            close: function () {
+                try { if (typeof window.invCancelDrag === 'function') window.invCancelDrag(); } catch (e) { }
+                try { if (typeof window.invMouseUp === 'function') window.invMouseUp(); } catch (e) { }
+                if (typeof window.closeGamePanel === 'function') window.closeGamePanel();
+                window.gamePanelOpen = false;
+            },
+            hit: inCanvasRect(function (W, H) {
+                var w = 9 * 50;                       /* 主背包 3 行 × 9 列，每格 50 */
+                return { x: (W - w) / 2 - 12, y: 0, w: w + 24, h: H };
+            })
+        });
+
+        /* 7) 角色（P）：canvas 内绘制 400×260 居中 */
+        T.registerPanel({
+            name: 'character',
+            canvas: true,
+            isOpen: function () { return !!readVar('characterPanelOpen'); },
+            close: function () {
+                if (typeof window.toggleCharacterPanel === 'function') window.toggleCharacterPanel();
+                else { try { characterPanelOpen = false; } catch (e) { } }
+            },
+            hit: inCanvasRect(function (W, H) {
+                return { x: (W - 400) / 2, y: (H - 260) / 2, w: 400, h: 260 };
+            })
+        });
+
+        /* 8) 天赋（Z）：canvas 全屏绘制、只有"按 Z 关闭"文字 → 补"✕ 关闭" */
+        T.registerPanel({
+            name: 'talent',
+            canvas: true,
+            isOpen: function () { return !!readVar('talentOpen'); },
+            close: function () { try { talentOpen = false; } catch (e) { } },
+            hit: inCanvasRect(function (W, H) { return { x: 0, y: 0, w: W, h: H }; })
+        });
+
+        /* 9) 成就（X）：同上 */
+        T.registerPanel({
+            name: 'achievement',
+            canvas: true,
+            isOpen: function () { return !!readVar('achievementOpen'); },
+            close: function () { try { achievementOpen = false; } catch (e) { } },
+            hit: inCanvasRect(function (W, H) { return { x: 0, y: 0, w: W, h: H }; })
+        });
+    }
+
     function boot() {
         root = T.ensureRoot();
         if (!root) return;
@@ -459,6 +628,7 @@
         buildMenu();
         bindCanvasBridge();
         portraitTip();
+        registerPanels();
 
         /* 帧率无关的轻量轮询：弹窗状态变化时淡出/恢复触屏 UI */
         setInterval(syncDim, 160);

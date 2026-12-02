@@ -148,6 +148,32 @@
         'border:1px solid rgba(150,190,255,.32);background:rgba(255,255,255,.07);color:#e6f0ff}',
         '.ws-lp-actions button.primary{background:linear-gradient(135deg,rgba(96,130,255,.65),rgba(150,110,255,.55));border-color:rgba(150,180,255,.5)}',
 
+        /* ---- 通用"✕ 关闭"按钮：面板本身没有可点关闭入口时自动出现 ---- */
+        '.ws-close{position:fixed;left:10px;top:10px;z-index:9600;display:none;',
+        'margin-left:env(safe-area-inset-left,0px);margin-top:env(safe-area-inset-top,0px);',
+        'align-items:center;gap:6px;padding:0 15px;height:40px;border-radius:20px;',
+        'background:rgba(8,14,24,.62);border:1.5px solid rgba(150,190,255,.5);',
+        'color:rgba(230,242,255,.95);font-size:14px;font-weight:700;letter-spacing:1px;',
+        'box-shadow:0 6px 18px rgba(0,0,0,.45);',
+        'backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);',
+        'pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;',
+        'opacity:.85;transition:transform .06s ease,background .1s ease,opacity .1s ease}',
+        '.ws-close.show{display:flex}',
+        '.ws-close.active{transform:scale(.94);opacity:1;background:rgba(120,170,240,.62)}',
+        '.ws-close-x{font-size:15px;line-height:1}',
+
+        /* ---- 触屏下弹窗自适应：面板不溢出屏幕，关闭按钮始终留在可点区域 ---- */
+        'html.ws-touch #gachaPanel{width:min(520px,calc(100vw - 16px)) !important;',
+        'max-height:calc(100vh - 16px);overflow-y:auto}',
+        'html.ws-touch #closeGachaBtn{font-size:26px !important;line-height:1;',
+        'padding:2px 10px;min-width:40px;min-height:40px}',
+        'html.ws-touch #petPanel{width:min(700px,calc(100vw - 16px)) !important;',
+        'max-height:calc(100vh - 16px);overflow:auto !important}',
+        'html.ws-touch #petPanel>*{min-width:0}',
+        'html.ws-touch .shop-content{max-height:calc(100vh - 16px);overflow-y:auto}',
+        'html.ws-touch #globalSettingsPanel{max-height:calc(100vh - 16px);overflow-y:auto}',
+        'html.ws-touch .python-editor-panel .editor-container{max-height:calc(100vh - 16px);overflow-y:auto}',
+
         /* ---- 弹窗打开时淡出触屏 UI，避免误触 ---- */
         '#ws-touch-root.ws-dim .ws-btn,#ws-touch-root.ws-dim .ws-joy,#ws-touch-root.ws-dim .ws-pill',
         '{opacity:.10;pointer-events:none}',
@@ -686,6 +712,220 @@
         return !!(lp && lp.classList.contains('open'));
     }
 
+    /* ==================================================================
+     * 面板"点空白即退出"统一引擎
+     * ------------------------------------------------------------------
+     * 各页面把面板登记进来（isOpen / close / el 或 hit / ownClose），
+     * 触屏上：
+     *   1) 点击面板之外（遮罩 / 空白区域）→ 关闭最上层已打开的面板；
+     *   2) 从面板内部拖到外部再松手 → 不关闭（位移超过阈值一律视为拖动）；
+     *   3) 点击面板内部 → 不关闭，交给面板自身的点击逻辑；
+     *   4) 没有自带关闭入口的面板，自动显示一个半透明"✕ 关闭"按钮，
+     *      贴在画布（或面板）左上角安全区，不会压到摇杆与攻击键。
+     * 桌面端不注册任何监听，键鼠行为零变化。
+     * ================================================================== */
+    var panelDefs = [];
+    var panelHooks = [];
+    var closeBtn = null;
+    var closeBtnOwner = null;
+    var watchTimer = 0;
+    var TAP_SLOP = 14;          /* 位移阈值：超过即视为拖动，不判定为"点空白" */
+
+    function elementRect(el) {
+        if (!el || !el.getBoundingClientRect) return null;
+        var r = el.getBoundingClientRect();
+        if (!r || r.width <= 0 || r.height <= 0) return null;
+        return r;
+    }
+
+    function resolveEl(def) {
+        var el = def.el;
+        if (typeof el === 'function') { try { el = el(); } catch (e) { el = null; } }
+        if (typeof el === 'string') { try { el = document.querySelector(el); } catch (e) { el = null; } }
+        return el || null;
+    }
+
+    /* 该屏幕坐标是否落在面板内部（true = 面板吃下这次点击，不关闭） */
+    function panelHit(def, x, y) {
+        if (typeof def.hit === 'function') {
+            try { return !!def.hit(x, y); } catch (e) { return true; }
+        }
+        var r = elementRect(resolveEl(def));
+        if (!r) return true;                 /* 拿不到位置就不关，宁可不动 */
+        return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    }
+
+    function panelIsOpen(def) {
+        try { return !!def.isOpen(); } catch (e) { return false; }
+    }
+
+    function topOpenPanel() {
+        for (var i = panelDefs.length - 1; i >= 0; i--) {
+            if (panelIsOpen(panelDefs[i])) return panelDefs[i];
+        }
+        return null;
+    }
+
+    function closePanel(def) {
+        if (!def) return false;
+        try { def.close(); } catch (e) { }
+        for (var i = 0; i < panelHooks.length; i++) {
+            try { panelHooks[i](def); } catch (e) { }
+        }
+        syncCloseBtn();
+        return true;
+    }
+
+    function closeTopPanel() {
+        return closePanel(topOpenPanel());
+    }
+
+    function registerPanel(def) {
+        if (!def || typeof def.isOpen !== 'function' || typeof def.close !== 'function') return null;
+        panelDefs.push(def);
+        if (IS_TOUCH) { startPanelWatch(); syncCloseBtn(); }
+        return def;
+    }
+
+    function onPanelClosed(fn) {
+        if (typeof fn === 'function') panelHooks.push(fn);
+    }
+
+    function isAnyPanelOpen() {
+        return !!topOpenPanel();
+    }
+
+    /* ---- 统一关闭按钮 ---- */
+    function ensureCloseBtn() {
+        if (closeBtn && closeBtn.parentNode) return closeBtn;
+        if (!document.body) return null;
+        injectCSS();
+        closeBtn = document.createElement('div');
+        closeBtn.className = 'ws-close';
+        closeBtn.setAttribute('role', 'button');
+        closeBtn.innerHTML = '<span class="ws-close-x">✕</span><span>关闭</span>';
+        closeBtn.addEventListener('touchstart', function () {
+            closeBtn.classList.add('active');
+        }, { passive: true });
+        closeBtn.addEventListener('touchcancel', function () {
+            closeBtn.classList.remove('active');
+        }, { passive: true });
+        closeBtn.addEventListener('touchend', function (ev) {
+            closeBtn.classList.remove('active');
+            if (ev && ev.cancelable) ev.preventDefault();
+            closeTopPanel();
+        }, { passive: false });
+        closeBtn.addEventListener('click', function (ev) {
+            ev.preventDefault();
+            closeTopPanel();
+        });
+        document.body.appendChild(closeBtn);
+        return closeBtn;
+    }
+
+    function placeCloseBtn(def) {
+        var btn = ensureCloseBtn();
+        if (!btn) return;
+        var pad = 10, x = pad, y = pad, r = null;
+        if (def && def.canvas) {
+            r = elementRect(document.getElementById('gameCanvas'));
+        }
+        if (!r) r = elementRect(resolveEl(def));
+        if (r) { x = r.left + pad; y = r.top + pad; }
+        /* 与摇杆/触屏按钮做重叠规避：面板四角择一，优先不与游戏控件相交的位置 */
+        var zones = [];
+        var rootEl = document.getElementById('ws-touch-root');
+        if (rootEl) {
+            var zs = rootEl.querySelectorAll('.ws-joy, .ws-btn, .ws-pill');
+            for (var zi = 0; zi < zs.length; zi++) {
+                var zr = elementRect(zs[zi]);
+                if (zr) zones.push(zr);
+            }
+        }
+        if (zones.length && r) {
+            var BW = 100, BH = 44;
+            var cands = [
+                { x: r.left + pad, y: r.top + pad },
+                { x: r.right - BW - pad, y: r.top + pad },
+                { x: r.left + pad, y: r.bottom - BH - pad },
+                { x: r.right - BW - pad, y: r.bottom - BH - pad }
+            ];
+            for (var ci = 0; ci < cands.length; ci++) {
+                var c = cands[ci], hit = false;
+                for (var k = 0; k < zones.length; k++) {
+                    var z = zones[k];
+                    if (c.x < z.right + 6 && c.x + BW > z.left - 6 &&
+                        c.y < z.bottom + 6 && c.y + BH > z.top - 6) { hit = true; break; }
+                }
+                if (!hit) { x = c.x; y = c.y; break; }
+            }
+        }
+        x = Math.max(pad, Math.min(window.innerWidth - 100, x));
+        y = Math.max(pad, Math.min(window.innerHeight - 54, y));
+        btn.style.left = Math.round(x) + 'px';
+        btn.style.top = Math.round(y) + 'px';
+    }
+
+    function syncCloseBtn() {
+        if (!IS_TOUCH) return;
+        var def = topOpenPanel();
+        var need = !!def && !def.ownClose && def.hideBtn !== true;
+        if (!need) {
+            if (closeBtn) { closeBtn.classList.remove('show'); closeBtn.classList.remove('active'); }
+            closeBtnOwner = null;
+            return;
+        }
+        var btn = ensureCloseBtn();
+        if (!btn) return;
+        closeBtnOwner = def;
+        placeCloseBtn(def);
+        btn.classList.add('show');
+    }
+
+    function startPanelWatch() {
+        if (watchTimer) return;
+        watchTimer = setInterval(syncCloseBtn, 180);
+        syncCloseBtn();
+    }
+
+    /* ---- 触摸判定：点空白关闭 / 拖动不误关 ---- */
+    var tapStart = null;
+
+    function bindDismiss() {
+        if (!IS_TOUCH) return;
+        document.addEventListener('touchstart', function (ev) {
+            var t = ev.touches && ev.touches[0];
+            if (!t) { tapStart = null; return; }
+            tapStart = { x: t.clientX, y: t.clientY, id: t.identifier };
+        }, { capture: true, passive: true });
+
+        document.addEventListener('touchmove', function (ev) {
+            if (!tapStart) return;
+            var t = ev.touches && ev.touches[0];
+            if (!t) return;
+            if (Math.abs(t.clientX - tapStart.x) > TAP_SLOP ||
+                Math.abs(t.clientY - tapStart.y) > TAP_SLOP) tapStart = null;
+        }, { capture: true, passive: true });
+
+        document.addEventListener('touchcancel', function () { tapStart = null; },
+            { capture: true, passive: true });
+
+        document.addEventListener('touchend', function (ev) {
+            var s = tapStart;
+            tapStart = null;
+            if (!s) return;
+            var t = ev.changedTouches && ev.changedTouches[0];
+            if (!t) return;
+            /* 从面板内拖到面板外再松手：位移过大，不算"点空白" */
+            if (Math.abs(t.clientX - s.x) > TAP_SLOP ||
+                Math.abs(t.clientY - s.y) > TAP_SLOP) return;
+            var def = topOpenPanel();
+            if (!def || def.dismissOnOutside === false) return;
+            if (panelHit(def, t.clientX, t.clientY)) return;
+            closePanel(def);
+        }, { capture: true, passive: true });
+    }
+
     /* ------------------------------------------------------------------
      * 对外 API
      * ------------------------------------------------------------------ */
@@ -707,6 +947,12 @@
         openLayoutPanel: openLayoutPanel,
         closeLayoutPanel: closeLayoutPanel,
         isLayoutPanelOpen: isLayoutPanelOpen,
+        /* 面板关闭引擎：各模块登记 isOpen / close /（el 或 hit）*/
+        registerPanel: registerPanel,
+        onPanelClosed: onPanelClosed,
+        closeTopPanel: closeTopPanel,
+        isAnyPanelOpen: isAnyPanelOpen,
+        syncCloseBtn: syncCloseBtn,
         /* 供其它模块上报"弹窗是否打开"，用于淡出触屏 UI */
         panelOpeners: [],
         isBlocked: function (extra) {
@@ -722,5 +968,7 @@
     if (IS_TOUCH) {
         if (document.body) injectCSS();
         else document.addEventListener('DOMContentLoaded', function () { injectCSS(); }, { once: true });
+        /* "点面板外空白即退出"的统一触摸判定（桌面端不注册） */
+        bindDismiss();
     }
 })();
