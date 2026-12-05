@@ -85,7 +85,7 @@ let normalAttackMult = 1.0;
 let skillDamageMult = 1.0;
 
 // 状态标志
-let victory = false, gameOver = false, panelVisible = false;
+let gameOver = false, panelVisible = false;   // X2#4：原 victory 变量从不置真，已删除（BOSS 击败提示改走 #victoryMessage）
 let cameraX = 0;
 
 // 动态对象
@@ -171,6 +171,35 @@ let talentTripleJump = false;
 let achievementsUnlocked = [];
 let totalGoldEarned = 0;
 let bossDefeated = false;
+
+// ---------- BOSS 击败记录（与 公用文件/boss-battle/js/config.js 的 ws_boss_cleared 共用） ----------
+// 场景口径：主游戏用 WS_SCENE_ID（'black' / 'prison'），BOSS 战用 SCENE.key（'blackroom' / 'prison'）
+// 两者必须在此统一映射，否则黑屋胜利会被记成监狱、或跳转 URL 带错场景。
+function wsGetBossSceneKey() {
+    var id = String(window.WS_SCENE_ID || window.__WS_SCENE__ || '').toLowerCase();
+    if (id === 'prison') return 'prison';
+    if (id === 'black' || id === 'blackroom') return 'blackroom';
+    if (typeof window.WS_isPrison === 'function' && window.WS_isPrison()) return 'prison';
+    return 'blackroom';
+}
+
+// 该场景的 BOSS 是否已在 BOSS 战中被击败（清档后自动重新出现）
+function wsBossCleared(sceneKey) {
+    try {
+        const rec = JSON.parse(localStorage.getItem('ws_boss_cleared') || '{}');
+        if (!rec || typeof rec !== 'object') return false;
+        return rec[sceneKey || wsGetBossSceneKey()] === true;
+    } catch (e) {
+        return false;
+    }
+}
+
+// 当前场景是否应该完全不放 BOSS（BOSS 战已胜 或 主游戏内已判定击败）
+// 链路保证：进入监狱必先清黑屋，因此 bossDefeated 为真时两个场景的 BOSS 都已清。
+function wsBossShouldSkip() {
+    if (typeof bossDefeated !== 'undefined' && bossDefeated === true) return true;
+    return wsBossCleared();
+}
 
 // UI 开关
 let talentOpen = false;
@@ -347,3 +376,14 @@ function updatePlayerMaxHp() {
 }
 
 window.updatePlayerMaxHp = updatePlayerMaxHp;
+
+/* 控制台改血量专用：playerHP 是顶层 let，new Function 内只能拿到按值拷贝的形参，
+   直接写 window.playerHP 不会影响真实变量。这里提供受控写入（截断到 [0, currentMaxHp]）。 */
+window.setPlayerHP = function (v) {
+    const n = Number(v);
+    if (!isFinite(n)) return playerHP;
+    playerHP = Math.min(currentMaxHp, Math.max(0, n));
+    return playerHP;
+};
+window.getPlayerHP = function () { return playerHP; };
+window.getCurrentMaxHp = function () { return currentMaxHp; };

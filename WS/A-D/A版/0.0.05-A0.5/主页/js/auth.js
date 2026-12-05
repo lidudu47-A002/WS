@@ -260,8 +260,15 @@ document.addEventListener('DOMContentLoaded', function() {
     function openTutorialModal() {
         if (!tutorialModal) return false;
         if (tutorialModalTip) {
+            // 键名统一取自 storage-keys.js；新手关通关（ws_newbie_cleared）与教程完成
+            // （ws_tutorial_done）任一为真即视为"已引导过"。旧版只读教程键，新手关标记是孤儿键。
+            const K = (typeof WS_KEYS !== 'undefined' && WS_KEYS) ? WS_KEYS : null;
+            const tutorialKey = (K && K.TUTORIAL_DONE) || 'ws_tutorial_done';
+            const newbieKey = (K && K.NEWBIE_CLEARED) || 'ws_newbie_cleared';
             let done = false;
-            try { done = !!localStorage.getItem('ws_tutorial_done'); } catch (err) { done = false; }
+            try {
+                done = !!(localStorage.getItem(tutorialKey) || localStorage.getItem(newbieKey));
+            } catch (err) { done = false; }
             tutorialModalTip.textContent = done ? '你已完成过新手教程，也可以再看一遍。' : '';
         }
         tutorialModal.classList.add('show');

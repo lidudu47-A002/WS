@@ -6,7 +6,7 @@
     'use strict';
 
     var VERSION = '0.0.05-A0.5';
-    var BUILD = '2026-11-23';
+    var BUILD = '2026-12-03';
 
     global.WS_VERSION = VERSION;
     global.WS_BUILD = BUILD;

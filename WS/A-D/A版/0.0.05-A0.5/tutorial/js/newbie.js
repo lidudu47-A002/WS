@@ -535,7 +535,9 @@
 
     function win() {
         won = true;
-        try { localStorage.setItem('ws_newbie_cleared', String(Date.now())); } catch (e) {}
+        // 键名统一走 storage-keys.js；该页若未加载 storage-keys.js 则回退字面量
+        var nbKey = (typeof WS_KEYS !== 'undefined' && WS_KEYS && WS_KEYS.NEWBIE_CLEARED) || 'ws_newbie_cleared';
+        try { localStorage.setItem(nbKey, String(Date.now())); } catch (e) {}
         var killed = enemies.filter(function (e) { return e.dead; }).length;
         document.getElementById('winText').textContent =
             '剩 ' + player.hp + ' / ' + player.maxHp + ' 心，击杀 ' + killed + ' / ' + enemies.length +

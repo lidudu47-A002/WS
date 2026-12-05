@@ -161,3 +161,6 @@ function drawTalentTree() {
     ctx.fillText('按 Z 关闭', VIEW_W/2, VIEW_H - 16);
     ctx.textAlign = 'start';
 }
+
+// 显式挂到 window：指令控制台（console-ui.js）通过 window.* 取用，避免跨脚本取不到
+window.applyTalentEffects = applyTalentEffects;

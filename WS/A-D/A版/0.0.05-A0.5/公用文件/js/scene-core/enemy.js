@@ -564,6 +564,9 @@ function updateBoss(now) {
 }
 
 function createBoss() {
+    // 该场景 BOSS 已在 BOSS 战中击败（或主游戏内已判定击败）时，从生成阶段就不放 boss：
+    // 避免"BOSS 站着但碰到毫无反应"，也避免被击退/重复触发。
+    if (typeof wsBossShouldSkip === 'function' && wsBossShouldSkip()) { boss = null; return; }
     boss = {
         x: WORLD_W - BOSS_SIZE, y: WORLD_H - BOSS_SIZE - GROUND_Y_OFFSET,
         w: BOSS_SIZE, h: BOSS_SIZE, hp: BOSS_HP, maxHp: BOSS_HP,

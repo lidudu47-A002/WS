@@ -1,7 +1,7 @@
 /* =====================================================================
  * scene-config.js —— 监狱（prison）场景配置
- * 优化清单第 10 条 / 第 19 条：单入口 game.html?scene=prison 由
- * 公用文件/js/scene-boot.js 首先加载本文件，场景目录只保留
+ * 优化清单第 10 条 / 第 19 条：入口页 prison.html（场景固定 prison）
+ * 经 公用文件/js/scene-boot.js 首先加载本文件，场景目录只保留
  * 「配置 + 差异化逻辑文件」，公共脚本统一放在 公用文件/js/scene-core。
  * 本文件必须保持为「纯配置 + 装饰数据」，不得依赖任何后续脚本。
  * ===================================================================== */
@@ -11,7 +11,7 @@ window.WS_SCENE_CONFIG = {
     title: '监狱 · 从左到右',
     mapChunks: 15,                              // 原 prison.html 内联初始化：MAP_CHUNKS = 15
     saveMap: 'prison',                          // 存档 map 字段
-    bgm: '../音乐/prison/Chains in Step.mp3',   // 场景 BGM（登记用，播放仍由原逻辑负责）
+    bgm: '../音乐/prison/Chains in Step.mp3',   // 场景 BGM：由 scene-finalize.js 的 initSceneBgm 在首次用户交互后播放
     finalRedirect: '../forest/index.html',      // 终局跳转：bossDefeated 时离场
     deco: { cells: 15, cellW: 380, cellH: 300, gap: 20 },
     blackNaturalSpawn: true      // 监狱允许黑色敌人(black)自然生成

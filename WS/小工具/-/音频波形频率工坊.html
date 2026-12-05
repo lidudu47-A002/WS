@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>音频波形频率工坊</title>
+<style>
+  :root{
+    --bg:#0d1014;
+    --panel:#151a21;
+    --panel-2:#1b222b;
+    --line:#242c37;
+    --text:#e6edf3;
+    --muted:#8b97a6;
+    --accent:#22d3ee;
+    --accent-2:#a78bfa;
+    --danger:#f472b6;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:radial-gradient(1200px 700px at 12% -12%, #16222b 0%, #0d1014 58%) fixed, #0d1014;
+    color:var(--text);
+    font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,-apple-system,sans-serif;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:26px 22px 40px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{width:min(1100px,100%);}
+
+  .top{
+    display:flex; align-items:flex-end; justify-content:space-between;
+    gap:16px; margin-bottom:18px; flex-wrap:wrap;
+  }
+  .top h1{
+    margin:0; font-size:22px; font-weight:700; letter-spacing:.5px;
+  }
+  .top h1 span{
+    background:linear-gradient(90deg,var(--accent),var(--accent-2));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .top .sub{color:var(--muted); font-size:12.5px; margin-top:6px; line-height:1.6;}
+  .status{
+    display:inline-flex; align-items:center; gap:8px;
+    font-size:12.5px; color:var(--muted);
+    background:var(--panel); border:1px solid var(--line);
+    padding:7px 13px; border-radius:999px; white-space:nowrap;
+  }
+  .dot{
+    width:8px; height:8px; border-radius:50%;
+    background:#4b5563; transition:.25s;
+  }
+  .status.live .dot{background:var(--accent); box-shadow:0 0 0 4px rgba(34,211,238,.15); animation:pulse 1.2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+  .board{display:grid; grid-template-columns:352px 1fr; gap:16px; align-items:start;}
+  @media (max-width:880px){ .board{grid-template-columns:1fr;} }
+
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:16px;
+  }
+  .card + .card{margin-top:16px;}
+  .card h2{
+    margin:0 0 14px; font-size:13px; font-weight:600; color:#c9d5e1;
+    letter-spacing:1px; display:flex; align-items:center; gap:8px;
+  }
+  .card h2::before{
+    content:''; width:3px; height:13px; border-radius:2px;
+    background:linear-gradient(180deg,var(--accent),var(--accent-2));
+  }
+
+  .field{margin-bottom:16px;}
+  .field:last-child{margin-bottom:0;}
+  .field-head{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:9px; font-size:13px; color:#c2cedb;
+  }
+  .field-head .val{
+    font-family:Consolas,Menlo,monospace; font-size:12.5px;
+    color:var(--accent); background:rgba(34,211,238,.08);
+    border:1px solid rgba(34,211,238,.18);
+    padding:2px 9px; border-radius:6px;
+  }
+
+  .seg{display:grid; grid-template-columns:repeat(4,1fr); gap:6px;}
+  .seg button{
+    appearance:none; cursor:pointer;
+    background:var(--panel-2); color:#a9b6c4;
+    border:1px solid var(--line); border-radius:9px;
+    padding:9px 0; font-size:12.5px; font-family:inherit;
+    transition:.18s;
+  }
+  .seg button:hover{border-color:#33404f; color:#d5e2ee;}
+  .seg button.on{
+    background:linear-gradient(180deg,rgba(34,211,238,.20),rgba(167,139,250,.16));
+    border-color:rgba(34,211,238,.55);
+    color:#eafcff; font-weight:600;
+    box-shadow:0 0 0 1px rgba(34,211,238,.12) inset;
+  }
+
+  input[type=range]{
+    -webkit-appearance:none; appearance:none;
+    width:100%; height:22px; background:transparent; cursor:pointer; margin:0;
+  }
+  input[type=range]::-webkit-slider-runnable-track{
+    height:5px; border-radius:999px;
+    background:linear-gradient(90deg, rgba(34,211,238,.75), rgba(167,139,250,.75));
+    box-shadow:0 0 0 1px rgba(255,255,255,.05) inset;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none;
+    width:16px; height:16px; margin-top:-5.5px; border-radius:50%;
+    background:#e9fbff; border:3px solid #0f141a;
+    box-shadow:0 0 0 1px var(--accent), 0 2px 8px rgba(34,211,238,.45);
+    transition:.15s;
+  }
+  input[type=range]:active::-webkit-slider-thumb{transform:scale(1.12);}
+  input[type=range]::-moz-range-track{
+    height:5px; border-radius:999px; background:linear-gradient(90deg,#22d3ee,#a78bfa);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:12px; height:12px; border-radius:50%; background:#e9fbff;
+    border:3px solid #0f141a; box-shadow:0 0 0 1px var(--accent);
+  }
+
+  .num{
+    width:100%; margin-top:9px;
+    background:#0f141a; color:var(--text);
+    border:1px solid var(--line); border-radius:8px;
+    padding:8px 10px; font-size:13px; font-family:Consolas,Menlo,monospace;
+    outline:none; transition:.18s;
+  }
+  .num:focus{border-color:rgba(34,211,238,.6); box-shadow:0 0 0 3px rgba(34,211,238,.10);}
+  .num::-webkit-outer-spin-button,.num::-webkit-inner-spin-button{opacity:.35;}
+
+  .hint{font-size:11.5px; color:var(--muted); margin-top:8px; line-height:1.6;}
+
+  .actions{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .btn{
+    appearance:none; cursor:pointer; font-family:inherit;
+    border-radius:10px; padding:11px 10px; font-size:13px; font-weight:600;
+    border:1px solid var(--line); background:var(--panel-2); color:#cfdae6;
+    transition:.18s;
+  }
+  .btn:hover:not(:disabled){border-color:#3a4757; color:#fff;}
+  .btn:disabled{opacity:.4; cursor:not-allowed;}
+  .btn.primary{
+    grid-column:1 / -1;
+    background:linear-gradient(120deg,#22d3ee,#7c9cff 60%,#a78bfa);
+    color:#08131a; border:none;
+    box-shadow:0 6px 18px rgba(34,211,238,.22);
+  }
+  .btn.primary:hover:not(:disabled){filter:brightness(1.08);}
+  .btn.export{
+    grid-column:1 / -1;
+    background:transparent; border:1px dashed rgba(167,139,250,.55); color:#c7b7ff;
+  }
+  .btn.export:hover:not(:disabled){background:rgba(167,139,250,.10); border-style:solid; color:#e2d9ff;}
+
+  .viewer{display:flex; flex-direction:column; gap:16px;}
+  .canvas-card{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:14px;}
+  .canvas-head{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:10px; font-size:12.5px; color:#c2cedb; letter-spacing:.5px;
+  }
+  .canvas-head .tag{
+    font-family:Consolas,Menlo,monospace; font-size:11.5px; color:var(--muted);
+  }
+  .canvas-wrap{position:relative; height:230px; border-radius:11px; overflow:hidden;}
+  .canvas-wrap.small{height:172px;}
+  canvas{display:block; width:100%; height:100%;}
+
+  .foot{
+    margin-top:16px; text-align:center;
+    font-size:11.5px; color:#5e6a78; line-height:1.7;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div>
+      <h1>音频<span>波形频率工坊</span></h1>
+      <div class="sub">波形类型 · 频率调节 · 实时可视化 · 本地导出 WAV</div>
+    </div>
+    <div class="status" id="statusBox"><span class="dot"></span><span id="statusText">就绪</span></div>
+  </div>
+
+  <div class="board">
+    <!-- 左侧控制区 -->
+    <div>
+      <div class="card">
+        <h2>波形与参数</h2>
+
+        <div class="field">
+          <div class="field-head"><span>波形类型</span></div>
+          <div class="seg" id="waveBtns">
+            <button type="button" data-wave="sine" class="on">正弦波</button>
+            <button type="button" data-wave="square">方波</button>
+            <button type="button" data-wave="triangle">三角波</button>
+            <button type="button" data-wave="sawtooth">锯齿波</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <span>频率</span>
+            <span class="val" id="freqReadout">440 Hz</span>
+          </div>
+          <input type="range" id="freqRange" min="0" max="1000" step="1" value="440">
+          <input type="number" class="num" id="freqNumber" min="20" max="20000" step="1" value="440">
+          <div class="hint">可调范围 20 Hz – 20 kHz，滑动条按对数刻度分布；音高参考：<span id="freqNote">A4</span></div>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <span>音量</span>
+            <span class="val" id="volReadout">60%</span>
+          </div>
+          <input type="range" id="volRange" min="0" max="100" step="1" value="60">
+          <input type="number" class="num" id="volNumber" min="0" max="100" step="1" value="60">
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <span>时长</span>
+            <span class="val" id="durReadout">3.0 秒</span>
+          </div>
+          <input type="range" id="durRange" min="0.5" max="10" step="0.5" value="3">
+          <input type="number" class="num" id="durNumber" min="0.1" max="10" step="0.1" value="3">
+          <div class="hint">时长决定试听自动停止时间，也是导出 WAV 的音频长度。</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>播放与导出</h2>
+        <div class="actions">
+          <button type="button" class="btn primary" id="playBtn">▶ 播放试听</button>
+          <button type="button" class="btn" id="stopBtn" disabled>■ 停止</button>
+          <button type="button" class="btn export" id="exportBtn">导出 WAV 文件</button>
+        </div>
+        <div class="hint">所有声音与文件均在本地浏览器内生成，不上传任何数据。</div>
+      </div>
+    </div>
+
+    <!-- 右侧可视化区 -->
+    <div class="viewer">
+      <div class="canvas-card">
+        <div class="canvas-head">
+          <span>实时波形</span>
+          <span class="tag" id="waveTag">正弦波 · 440 Hz</span>
+        </div>
+        <div class="canvas-wrap"><canvas id="waveCanvas"></canvas></div>
+      </div>
+
+      <div class="canvas-card">
+        <div class="canvas-head">
+          <span>实时频谱</span>
+          <span class="tag" id="peakTag">峰值频率 --</span>
+        </div>
+        <div class="canvas-wrap small"><canvas id="specCanvas"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">双击本文件即可使用 · 无需安装 · 无需联网</div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var FMIN = 20;
+  var FMAX = 20000;
+  var SR = 44100;
+  var WAVE_LABEL = { sine: '正弦波', square: '方波', triangle: '三角波', sawtooth: '锯齿波' };
+  var NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+  var state = { wave: 'sine', freq: 440, volume: 60, duration: 3 };
+
+  function $(id) { return document.getElementById(id); }
+
+  var waveBtns = $('waveBtns');
+  var freqRange = $('freqRange');
+  var freqNumber = $('freqNumber');
+  var freqReadout = $('freqReadout');
+  var freqNoteEl = $('freqNote');
+  var volRange = $('volRange');
+  var volNumber = $('volNumber');
+  var volReadout = $('volReadout');
+  var durRange = $('durRange');
+  var durNumber = $('durNumber');
+  var durReadout = $('durReadout');
+  var playBtn = $('playBtn');
+  var stopBtn = $('stopBtn');
+  var exportBtn = $('exportBtn');
+  var waveCanvas = $('waveCanvas');
+  var specCanvas = $('specCanvas');
+  var statusBox = $('statusBox');
+  var statusText = $('statusText');
+  var waveTag = $('waveTag');
+  var peakTag = $('peakTag');
+
+  /* ---------------- 音频引擎 ---------------- */
+  var actx = null, osc = null, gainNode = null, analyser = null;
+  var timeData = null, freqData = null;
+  var playing = false, rafId = null, stopTimer = null;
+
+  function ensureAudio() {
+    if (!actx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) { setStatus('当前浏览器不支持 Web Audio'); return false; }
+      actx = new AC();
+      analyser = actx.createAnalyser();
+      analyser.fftSize = 2048;
+      analyser.smoothingTimeConstant = 0.75;
+      timeData = new Uint8Array(analyser.fftSize);
+      freqData = new Uint8Array(analyser.frequencyBinCount);
+      analyser.connect(actx.destination);
+    }
+    if (actx.state === 'suspended' && actx.resume) { actx.resume(); }
+    return true;
+  }
+
+  function gainValue() { return (state.volume / 100) * 0.5; }
+
+  function startPlay() {
+    stopPlay(true);
+    if (!ensureAudio()) { return; }
+
+    osc = actx.createOscillator();
+    gainNode = actx.createGain();
+    osc.type = state.wave;
+    osc.frequency.value = state.freq;
+
+    var target = gainValue();
+    var now = actx.currentTime;
+    gainNode.gain.setValueAtTime(0.0001, now);
+    gainNode.gain.exponentialRampToValueAtTime(Math.max(target, 0.0001), now + 0.03);
+
+    osc.connect(gainNode);
+    gainNode.connect(analyser);
+    osc.start();
+
+    playing = true;
+    playBtn.disabled = true;
+    stopBtn.disabled = false;
+    statusBox.classList.add('live');
+    setStatus('播放中');
+
+    stopTimer = setTimeout(function () { stopPlay(false); }, Math.max(0.1, state.duration) * 1000);
+    if (!rafId) { rafId = requestAnimationFrame(loop); }
+  }
+
+  function stopPlay(silent) {
+    if (stopTimer) { clearTimeout(stopTimer); stopTimer = null; }
+
+    if (osc && actx) {
+      var o = osc;
+      var g = gainNode;
+      osc = null;
+      gainNode = null;
+      try {
+        var now = actx.currentTime;
+        if (g) {
+          g.gain.cancelScheduledValues(now);
+          g.gain.setValueAtTime(Math.max(g.gain.value, 0.0001), now);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+        }
+        o.stop(now + 0.08);
+      } catch (err) { /* 已停止则忽略 */ }
+      setTimeout(function () {
+        try { o.disconnect(); } catch (e1) {}
+        try { if (g) { g.disconnect(); } } catch (e2) {}
+      }, 260);
+    }
+
+    playing = false;
+    playBtn.disabled = false;
+    stopBtn.disabled = true;
+    statusBox.classList.remove('live');
+
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+
+    if (!silent) {
+      setStatus('就绪');
+      peakTag.textContent = '峰值频率 --';
+      drawIdleWave();
+      drawIdleSpectrum();
+    }
+  }
+
+  function applyLiveParams() {
+    if (!playing || !osc) { return; }
+    try {
+      osc.type = state.wave;
+      osc.frequency.setTargetAtTime(state.freq, actx.currentTime, 0.01);
+      gainNode.gain.setTargetAtTime(gainValue(), actx.currentTime, 0.02);
+    } catch (err) { /* 忽略瞬时异常 */ }
+  }
+
+  /* ---------------- 波形采样 ---------------- */
+  function waveSample(type, phase) {
+    phase = phase - Math.floor(phase);
+    switch (type) {
+      case 'square':
+        return phase < 0.5 ? 1 : -1;
+      case 'triangle':
+        return 1 - 4 * Math.abs(phase - 0.5);
+      case 'sawtooth':
+        return 2 * phase - 1;
+      default:
+        return Math.sin(2 * Math.PI * phase);
+    }
+  }
+
+  /* ---------------- 频率与刻度 ---------------- */
+  function sliderToFreq(v) {
+    return FMIN * Math.pow(FMAX / FMIN, v / 1000);
+  }
+  function freqToSlider(f) {
+    f = Math.min(FMAX, Math.max(FMIN, f));
+    return 1000 * Math.log(f / FMIN) / Math.log(FMAX / FMIN);
+  }
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+
+  function noteName(freq) {
+    if (!(freq > 0)) { return '--'; }
+    var n = 12 * Math.log(freq / 440) / Math.LN2 + 69;
+    var r = Math.round(n);
+    var cents = Math.round((n - r) * 100);
+    var name = NOTES[((r % 12) + 12) % 12] + (Math.floor(r / 12) - 1);
+    if (cents === 0) { return name; }
+    return name + (cents > 0 ? ' +' : ' ') + cents + '音分';
+  }
+
+  /* ---------------- 画布 ---------------- */
+  function fit(canvas) {
+    var dpr = window.devicePixelRatio || 1;
+    var w = canvas.clientWidth || 320;
+    var h = canvas.clientHeight || 160;
+    var tw = Math.max(1, Math.round(w * dpr));
+    var th = Math.max(1, Math.round(h * dpr));
+    if (canvas.width !== tw || canvas.height !== th) {
+      canvas.width = tw;
+      canvas.height = th;
+    }
+    var c = canvas.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, w, h);
+    return { c: c, w: w, h: h };
+  }
+
+  function paintBg(c, w, h) {
+    var g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#101721');
+    g.addColorStop(1, '#0a0e13');
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+
+    c.strokeStyle = 'rgba(255,255,255,0.045)';
+    c.lineWidth = 1;
+    var i;
+    for (i = 1; i < 12; i++) {
+      var x = Math.round((w / 12) * i) + 0.5;
+      c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke();
+    }
+    for (i = 1; i < 6; i++) {
+      var y = Math.round((h / 6) * i) + 0.5;
+      c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke();
+    }
+    c.strokeStyle = 'rgba(34,211,238,0.16)';
+    c.beginPath();
+    c.moveTo(0, h / 2 + 0.5);
+    c.lineTo(w, h / 2 + 0.5);
+    c.stroke();
+  }
+
+  function barPath(c, x, y, w, h, r) {
+    if (h < 1) { h = 1; }
+    r = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.lineTo(x + w - r, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + r);
+    c.lineTo(x + w, y + h - r);
+    c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    c.lineTo(x + r, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - r);
+    c.lineTo(x, y + r);
+    c.quadraticCurveTo(x, y, x + r, y);
+    c.closePath();
+  }
+
+  function drawIdleWave() {
+    var o = fit(waveCanvas);
+    var c = o.c, w = o.w, h = o.h;
+    paintBg(c, w, h);
+
+    var cycles = 3;
+    c.beginPath();
+    for (var x = 0; x <= w; x++) {
+      var p = (x / w) * cycles;
+      var v = waveSample(state.wave, p);
+      var y = h / 2 - v * (h * 0.3);
+      if (x === 0) { c.moveTo(x, y); } else { c.lineTo(x, y); }
+    }
+    c.strokeStyle = '#22d3ee';
+    c.lineWidth = 2.2;
+    c.lineJoin = 'round';
+    c.shadowColor = 'rgba(34,211,238,0.55)';
+    c.shadowBlur = 12;
+    c.stroke();
+    c.shadowBlur = 0;
+  }
+
+  function drawLiveWave() {
+    var o = fit(waveCanvas);
+    var c = o.c, w = o.w, h = o.h;
+    paintBg(c, w, h);
+
+    if (!analyser || !timeData) { return; }
+    analyser.getByteTimeDomainData(timeData);
+    var n = timeData.length;
+    c.beginPath();
+    for (var i = 0; i < n; i++) {
+      var x = (i / (n - 1)) * w;
+      var v = (timeData[i] - 128) / 128;
+      var y = h / 2 - v * (h * 0.42);
+      if (i === 0) { c.moveTo(x, y); } else { c.lineTo(x, y); }
+    }
+    c.strokeStyle = '#22d3ee';
+    c.lineWidth = 2;
+    c.lineJoin = 'round';
+    c.shadowColor = 'rgba(34,211,238,0.6)';
+    c.shadowBlur = 14;
+    c.stroke();
+    c.shadowBlur = 0;
+  }
+
+  function drawIdleSpectrum() {
+    var o = fit(specCanvas);
+    var c = o.c, w = o.w, h = o.h;
+    paintBg(c, w, h);
+    drawSpecAxis(c, w, h);
+
+    var bars = 64, gap = 2;
+    var bw = (w - gap * (bars - 1)) / bars;
+    for (var i = 0; i < bars; i++) {
+      var bh = 2;
+      var x = i * (bw + gap);
+      c.fillStyle = 'rgba(120,140,160,0.16)';
+      barPath(c, x, h - 16 - bh, bw, bh, 2);
+      c.fill();
+    }
+  }
+
+  function drawSpecAxis(c, w, h) {
+    c.fillStyle = 'rgba(139,151,166,0.75)';
+    c.font = '11px Consolas, Menlo, monospace';
+    c.textBaseline = 'bottom';
+    c.fillText('20Hz', 4, h - 2);
+    c.fillText('1kHz', w / 2 - 14, h - 2);
+    c.fillText('20kHz', w - 40, h - 2);
+  }
+
+  function drawLiveSpectrum() {
+    var o = fit(specCanvas);
+    var c = o.c, w = o.w, h = o.h;
+    paintBg(c, w, h);
+    drawSpecAxis(c, w, h);
+
+    if (!analyser || !freqData) { return; }
+    analyser.getByteFrequencyData(freqData);
+
+    var bars = 64, gap = 2;
+    var bw = (w - gap * (bars - 1)) / bars;
+    var binCount = freqData.length;
+    var nyquist = (actx ? actx.sampleRate : SR) / 2;
+    var maxVal = 0, maxBin = 0;
+    var i, k;
+
+    for (i = 0; i < binCount; i++) {
+      if (freqData[i] > maxVal) { maxVal = freqData[i]; maxBin = i; }
+    }
+
+    var baseY = h - 16;
+    for (i = 0; i < bars; i++) {
+      var f0 = FMIN * Math.pow(FMAX / FMIN, i / bars);
+      var bin = Math.round(f0 / nyquist * binCount);
+      bin = clamp(bin, 0, binCount - 1);
+      var v = 0;
+      for (k = Math.max(0, bin - 1); k <= Math.min(binCount - 1, bin + 1); k++) {
+        if (freqData[k] > v) { v = freqData[k]; }
+      }
+      var bh = Math.max(2, (v / 255) * (baseY - 6));
+      var x = i * (bw + gap);
+      var grad = c.createLinearGradient(0, baseY, 0, baseY - bh);
+      grad.addColorStop(0, 'rgba(34,211,238,0.30)');
+      grad.addColorStop(0.6, 'rgba(103,178,255,0.85)');
+      grad.addColorStop(1, '#c4b5fd');
+      c.fillStyle = grad;
+      barPath(c, x, baseY - bh, bw, bh, 2);
+      c.fill();
+    }
+
+    if (maxVal > 8) {
+      var peakFreq = maxBin * nyquist / binCount;
+      peakTag.textContent = '峰值频率 ' + Math.round(peakFreq) + ' Hz';
+    }
+  }
+
+  function loop() {
+    if (!playing) { rafId = null; return; }
+    drawLiveWave();
+    drawLiveSpectrum();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  /* ---------------- 界面同步 ---------------- */
+  function setStatus(t) { statusText.textContent = t; }
+
+  function syncFreqUI() {
+    freqRange.value = String(Math.round(freqToSlider(state.freq)));
+    freqNumber.value = String(Math.round(state.freq));
+    freqReadout.textContent = Math.round(state.freq) + ' Hz';
+    freqNoteEl.textContent = noteName(state.freq);
+    waveTag.textContent = WAVE_LABEL[state.wave] + ' · ' + Math.round(state.freq) + ' Hz';
+  }
+  function syncVolUI() {
+    volRange.value = String(Math.round(state.volume));
+    volNumber.value = String(Math.round(state.volume));
+    volReadout.textContent = Math.round(state.volume) + '%';
+  }
+  function syncDurUI() {
+    durRange.value = String(state.duration);
+    durNumber.value = String(state.duration);
+    durReadout.textContent = state.duration.toFixed(1) + ' 秒';
+  }
+
+  function setFreq(f) {
+    state.freq = clamp(f, FMIN, FMAX);
+    syncFreqUI();
+    applyLiveParams();
+    if (!playing) { drawIdleWave(); }
+  }
+  function setVolume(v) {
+    state.volume = clamp(v, 0, 100);
+    syncVolUI();
+    applyLiveParams();
+  }
+  function setDuration(d) {
+    state.duration = clamp(d, 0.1, 10);
+    syncDurUI();
+  }
+
+  /* ---------------- 事件绑定 ---------------- */
+  waveBtns.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('button[data-wave]') : null;
+    if (!btn) { return; }
+    state.wave = btn.getAttribute('data-wave');
+    var kids = waveBtns.querySelectorAll('button');
+    for (var i = 0; i < kids.length; i++) {
+      kids[i].classList.toggle('on', kids[i] === btn);
+    }
+    syncFreqUI();
+    applyLiveParams();
+    if (!playing) { drawIdleWave(); }
+  });
+
+  freqRange.addEventListener('input', function () {
+    setFreq(sliderToFreq(parseFloat(freqRange.value)));
+  });
+  freqNumber.addEventListener('change', function () {
+    var v = parseFloat(freqNumber.value);
+    if (isNaN(v)) { syncFreqUI(); return; }
+    setFreq(v);
+  });
+
+  volRange.addEventListener('input', function () {
+    setVolume(parseFloat(volRange.value));
+  });
+  volNumber.addEventListener('change', function () {
+    var v = parseFloat(volNumber.value);
+    if (isNaN(v)) { syncVolUI(); return; }
+    setVolume(v);
+  });
+
+  durRange.addEventListener('input', function () {
+    setDuration(parseFloat(durRange.value));
+  });
+  durNumber.addEventListener('change', function () {
+    var v = parseFloat(durNumber.value);
+    if (isNaN(v)) { syncDurUI(); return; }
+    setDuration(v);
+  });
+
+  playBtn.addEventListener('click', function () { startPlay(); });
+  stopBtn.addEventListener('click', function () { stopPlay(false); });
+  exportBtn.addEventListener('click', function () { exportWav(); });
+
+  window.addEventListener('resize', function () {
+    if (!playing) {
+      drawIdleWave();
+      drawIdleSpectrum();
+    }
+  });
+
+  /* ---------------- WAV 导出 ---------------- */
+  function encodeWAV(samples, sampleRate) {
+    var bytes = samples.length * 2;
+    var buffer = new ArrayBuffer(44 + bytes);
+    var view = new DataView(buffer);
+
+    function writeStr(offset, str) {
+      for (var i = 0; i < str.length; i++) {
+        view.setUint8(offset + i, str.charCodeAt(i));
+      }
+    }
+
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + bytes, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, 'data');
+    view.setUint32(40, bytes, true);
+
+    var off = 44;
+    for (var i = 0; i < samples.length; i++) {
+      var s = samples[i];
+      if (s > 1) { s = 1; } else if (s < -1) { s = -1; }
+      view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+      off += 2;
+    }
+    return new Blob([buffer], { type: 'audio/wav' });
+  }
+
+  function exportWav() {
+    try {
+      var sr = SR;
+      var total = Math.floor(sr * state.duration);
+      if (total < 1) { setStatus('时长过短'); return; }
+
+      var amp = (state.volume / 100) * 0.92;
+      var data = new Float32Array(total);
+      var fade = Math.min(Math.floor(sr * 0.006), 400);
+      var phase = 0;
+      var inc = state.freq / sr;
+
+      for (var i = 0; i < total; i++) {
+        var v = waveSample(state.wave, phase);
+        phase += inc;
+        if (phase >= 1) { phase -= Math.floor(phase); }
+
+        var env = 1;
+        if (i < fade) { env = i / fade; }
+        else if (i > total - fade) { env = (total - i) / fade; }
+
+        data[i] = v * amp * env;
+      }
+
+      var blob = encodeWAV(data, sr);
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = '音频_' + WAVE_LABEL[state.wave] + '_' + Math.round(state.freq) + 'Hz_' + state.duration.toFixed(1) + 's.wav';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+
+      setStatus('已导出 WAV');
+      setTimeout(function () { if (!playing) { setStatus('就绪'); } }, 2200);
+    } catch (err) {
+      setStatus('导出失败');
+    }
+  }
+
+  /* ---------------- 初始化 ---------------- */
+  syncFreqUI();
+  syncVolUI();
+  syncDurUI();
+  drawIdleWave();
+  drawIdleSpectrum();
+})();
+</script>
+</body>
+</html>

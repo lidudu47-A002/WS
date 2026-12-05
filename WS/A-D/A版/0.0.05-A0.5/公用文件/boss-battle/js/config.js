@@ -221,12 +221,14 @@ function markBossDefeated() {
     if (SCENE.key !== 'prison') return;
     try {
         const raw = localStorage.getItem(SAVE_KEY);
-        if (!raw) return;
-        const d = JSON.parse(raw);
-        if (!d || typeof d !== 'object') return;
-        d.bd = true;
-        if (d.bossDefeated !== undefined) d.bossDefeated = true;
-        localStorage.setItem(SAVE_KEY, JSON.stringify(d));
+        const d = raw ? JSON.parse(raw) : null;
+        // 存档缺失（通关前从未存过档）时也落一个最小终局标记，
+        // 否则 prison.html 的 finalRedirect 永远读不到 bd，终局流程中断；
+        // bossDefeated 原来只在"字段已存在"时才置真，字段缺失就丢标记，这里改为无条件写入。
+        const obj = (d && typeof d === 'object') ? d : {};
+        obj.bd = true;
+        obj.bossDefeated = true;
+        localStorage.setItem(SAVE_KEY, JSON.stringify(obj));
     } catch (e) {
         console.warn('[BOSS战] 写入击败标记失败', e);
     }

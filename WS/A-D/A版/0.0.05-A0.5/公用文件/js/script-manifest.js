@@ -19,6 +19,7 @@ window.WS_SCRIPT_MANIFEST = [
     '../公用文件/js/storage-keys.js',
     '../公用文件/js/toast.js',
     '../公用文件/js/image-helper.js',
+    '../公用文件/js/touch-common.js',    // 触屏公共引擎（仅触屏设备创建 UI）
 
     '{core}/constants.js',
     '{core}/player.js',
@@ -48,6 +49,10 @@ window.WS_SCRIPT_MANIFEST = [
     '../公用文件/js/render.js',
 
     '{core}/game-loop.js',
+
+    '../公用文件/js/touch-controls.js',  // 触屏操作层（摇杆 + 攻击/跳跃键 + 快捷菜单）
+
+    '../公用文件/js/version.js',          // 版本号唯一来源（注入 data-ws-version）
 
     '../公用文件/js/scene-finalize.js'   // 初始化收尾（须最后）
 ];

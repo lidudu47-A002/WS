@@ -1,14 +1,22 @@
 // ============================================================
-//  touch.js — 移动端（手机 / iPad）触屏操作层
-//  自动检测设备 → 命中时渲染虚拟摇杆 + 射击/近战/冲刺/药水按钮
-//  桌面浏览器（无触摸的 PC）不创建任何 UI，行为完全不变
+//  touch.js — BOSS 战移动端触屏操作层（v0.0.05-A0.5-compatibility）
+//
+//  改造说明：
+//   1) 外观、缩放、摇杆位置统一交给 ../../js/touch-common.js（window.WSTouch），
+//      与主游戏共用同一套半透明样式与"自定义布局"设置（localStorage 持久化）；
+//   2) 摇杆位置 / 按键大小 / 透明度在设置面板里可调，即时生效并跨页面复用；
+//   3) 桌面浏览器（无触摸的 PC）不创建任何 UI，品牌键鼠行为完全不变；
+//   4) 多点触控天然支持：摇杆与按钮各自持有独立触点，互不打断，
+//      摇杆按下后拖出底盘区域仍有效（move 监听挂在 document 上）。
 // ============================================================
 
 const IS_TOUCH_DEVICE = (function () {
     try {
+        if (window.WSTouch && typeof WSTouch.isTouchDevice === 'function') {
+            return WSTouch.isTouchDevice();
+        }
         const ua = navigator.userAgent || '';
         const mobileUA = /Android|iPhone|iPod|iPad|Windows Phone|HarmonyOS|Mobile/i.test(ua);
-        // iPadOS 13+ 的 UA 伪装成 Macintosh，用触点数区分
         const iPadOS = /Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1;
         const hasTouch = (navigator.maxTouchPoints || 0) > 0 || ('ontouchstart' in window);
         const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
@@ -19,169 +27,139 @@ const IS_TOUCH_DEVICE = (function () {
 })();
 
 const Touch = (function () {
-    let root = null;
-    let base = null, knob = null;
-    let stickId = null;
     const axis = { x: 0, y: 0 };      // 屏幕方向：x 右为正，y 下为正（归一化 -1..1）
-    const STICK_R = 52;               // 摇杆最大位移(px)
+    const buttons = [];
+    let stick = null;
+    let rootRef = null;
 
     function inFight() {
         return typeof gameState !== 'undefined' && gameState === 'fight';
-    }
-
-    function stop(e) {
-        e.preventDefault();
-        e.stopPropagation();
-        if (e.cancelable) e.preventDefault();
-    }
-
-    // ---------- 摇杆 ----------
-    function buildStick() {
-        base = document.createElement('div');
-        base.style.cssText = [
-            'position:absolute', 'left:14px', 'bottom:104px',
-            'width:136px', 'height:136px', 'border-radius:50%',
-            'background:rgba(10,14,22,0.34)',
-            'border:2px solid rgba(150,190,255,0.34)',
-            'box-shadow:inset 0 0 22px rgba(0,0,0,0.5)',
-            'pointer-events:auto', 'touch-action:none'
-        ].join(';');
-
-        knob = document.createElement('div');
-        knob.style.cssText = [
-            'position:absolute', 'left:50%', 'top:50%',
-            'width:62px', 'height:62px', 'margin:-31px 0 0 -31px', 'border-radius:50%',
-            'background:radial-gradient(circle at 34% 30%, rgba(210,232,255,0.92), rgba(96,140,200,0.72) 62%, rgba(40,60,92,0.7))',
-            'border:2px solid rgba(220,240,255,0.5)',
-            'box-shadow:0 4px 16px rgba(0,0,0,0.5)',
-            'pointer-events:none', 'transition:transform 0.04s linear'
-        ].join(';');
-
-        base.appendChild(knob);
-        root.appendChild(base);
-
-        function move(ev) {
-            const r = base.getBoundingClientRect();
-            const cx = r.left + r.width / 2;
-            const cy = r.top + r.height / 2;
-            let dx = ev.clientX - cx;
-            let dy = ev.clientY - cy;
-            const d = Math.sqrt(dx * dx + dy * dy);
-            const k = d > STICK_R ? STICK_R / d : 1;
-            dx *= k; dy *= k;
-            knob.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
-            axis.x = dx / STICK_R;
-            axis.y = dy / STICK_R;
-        }
-
-        base.addEventListener('pointerdown', function (ev) {
-            stop(ev);
-            stickId = ev.pointerId;
-            try { base.setPointerCapture(ev.pointerId); } catch (e) {}
-            move(ev);
-        });
-        base.addEventListener('pointermove', function (ev) {
-            if (stickId !== ev.pointerId) return;
-            stop(ev);
-            move(ev);
-        });
-        function end(ev) {
-            if (stickId !== ev.pointerId) return;
-            stickId = null;
-            axis.x = 0; axis.y = 0;
-            knob.style.transform = 'translate(0,0)';
-        }
-        base.addEventListener('pointerup', end);
-        base.addEventListener('pointercancel', end);
-        base.addEventListener('pointerleave', end);
-    }
-
-    // ---------- 按钮 ----------
-    function buildBtn(label, size, css, onDown, onUp) {
-        const b = document.createElement('div');
-        b.textContent = label;
-        b.style.cssText = [
-            'position:absolute',
-            'width:' + size + 'px', 'height:' + size + 'px', 'border-radius:50%',
-            'display:flex', 'align-items:center', 'justify-content:center',
-            'font:700 ' + Math.round(size * 0.29) + 'px/1 system-ui,-apple-system,"Microsoft YaHei",sans-serif',
-            'color:#eaf4ff', 'text-align:center',
-            'background:radial-gradient(circle at 36% 30%, rgba(70,100,150,0.62), rgba(10,16,26,0.62))',
-            'border:2px solid rgba(160,200,255,0.5)',
-            'box-shadow:0 4px 14px rgba(0,0,0,0.45)',
-            'pointer-events:auto', 'touch-action:none',
-            'user-select:none', '-webkit-user-select:none',
-            css
-        ].join(';');
-        root.appendChild(b);
-
-        b.addEventListener('pointerdown', function (ev) {
-            stop(ev);
-            b.style.background = 'radial-gradient(circle at 36% 30%, rgba(150,200,255,0.85), rgba(40,70,120,0.8))';
-            if (onDown) onDown();
-        });
-        function up(ev) {
-            stop(ev);
-            b.style.background = 'radial-gradient(circle at 36% 30%, rgba(70,100,150,0.62), rgba(10,16,26,0.62))';
-            if (onUp) onUp();
-        }
-        b.addEventListener('pointerup', up);
-        b.addEventListener('pointercancel', up);
-        b.addEventListener('pointerleave', up);
-        return b;
     }
 
     function setMouseDown(v) {
         if (typeof mouse !== 'undefined') mouse.down = v;
     }
 
-    function buildButtons() {
-        // 射击（按住连发）
-        buildBtn('射击', 88, 'right:16px;bottom:104px;', function () {
-            if (!inFight()) return;
-            setMouseDown(true);
-        }, function () { setMouseDown(false); });
+    function hasT() {
+        return !!(window.WSTouch && typeof WSTouch.makeBtn === 'function');
+    }
 
-        // 近战
-        buildBtn('近战', 64, 'right:116px;bottom:112px;', function () {
-            if (!inFight()) return;
-            Combat.melee();
-        });
-
-        // 冲刺
-        buildBtn('冲刺', 64, 'right:34px;bottom:200px;', function () {
-            if (!inFight()) return;
-            Combat.dash();
-        });
-
-        // 药水
-        buildBtn('药水', 58, 'right:118px;bottom:188px;', function () {
-            if (!inFight()) return;
-            Combat.potion();
-        });
-
-        // 设置（调用桌面端同一面板）
-        buildBtn('设置', 46, 'left:14px;bottom:250px;font-size:13px !important;', function () {
-            if (typeof WSSettings !== 'undefined' && WSSettings.openSettingsPanel) {
-                WSSettings.openSettingsPanel();
+    /* 摇杆：只输出归一化 axis，业务层自行取分量；
+       这里把 axis 值镜像到本模块的 axis 对象，保持 battle.js 调用方式不变 */
+    function buildStick() {
+        if (!hasT()) return;
+        stick = WSTouch.makeStick({
+            radius: 68,
+            maxR: 52,
+            deadzone: 0.02,
+            hint: '移动',
+            onMove: function (a) {
+                axis.x = a.x;
+                axis.y = a.y;
             }
         });
     }
 
+    function addBtn(opts) {
+        if (!hasT()) return null;
+        const b = WSTouch.makeBtn(opts);
+        if (b) buttons.push(b);
+        return b;
+    }
+
+    function buildButtons() {
+        // 射击（按住连发）
+        addBtn({
+            id: 'shoot', label: '射击', size: 92,
+            right: 16, bottom: 96,
+            onDown: function () { if (!inFight()) return; setMouseDown(true); },
+            onUp: function () { setMouseDown(false); }
+        });
+
+        // 近战
+        addBtn({
+            id: 'melee', label: '近战', size: 68,
+            right: 120, bottom: 104,
+            onDown: function () { if (!inFight()) return; if (typeof Combat !== 'undefined') Combat.melee(); }
+        });
+
+        // 冲刺
+        addBtn({
+            id: 'dash', label: '冲刺', size: 68,
+            right: 34, bottom: 200,
+            onDown: function () { if (!inFight()) return; if (typeof Combat !== 'undefined') Combat.dash(); }
+        });
+
+        // 药水
+        addBtn({
+            id: 'potion', label: '药水', size: 62,
+            right: 122, bottom: 186,
+            onDown: function () { if (!inFight()) return; if (typeof Combat !== 'undefined') Combat.potion(); }
+        });
+
+        // 布局（触屏自定义：摇杆位置 / 按键大小 / 透明度）
+        addBtn({
+            id: 'layout', label: '布局', size: 40, width: 78, pill: true,
+            left: 14, bottom: 246,
+            onDown: function () {
+                if (window.WSTouch && WSTouch.openLayoutPanel) WSTouch.openLayoutPanel();
+            }
+        });
+
+        // 设置（复用桌面端同一面板：帧率 / 音乐）
+        addBtn({
+            id: 'settings', label: '设置', size: 40, width: 78, pill: true,
+            left: 14, bottom: 292,
+            onDown: function () {
+                if (typeof WSSettings !== 'undefined' && WSSettings.openSettingsPanel) {
+                    WSSettings.openSettingsPanel();
+                }
+            }
+        });
+    }
+
+    /* 非战斗状态（结算 / 开场）隐藏操作按钮，避免压住结算文字与结算按钮 */
+    function syncFightVisibility() {
+        const show = inFight();
+        for (let i = 0; i < buttons.length; i++) {
+            const id = buttons[i].el && buttons[i].el.dataset ? buttons[i].el.dataset.wsId : '';
+            /* 布局/设置按钮常驻，方便任何时候调整 */
+            if (id === 'layout' || id === 'settings') continue;
+            buttons[i].setVisible(show);
+        }
+    }
+
+    function registerPanels() {
+        if (!hasT() || typeof WSTouch.registerPanel !== 'function') return;
+        // 设置面板：自带 ✖ 关闭，同时支持"点面板外空白即退出"
+        WSTouch.registerPanel({
+            name: 'bossSettings',
+            ownClose: true,
+            isOpen: function() {
+                const p = document.getElementById('globalSettingsPanel');
+                return !!p && p.style.display === 'block';
+            },
+            close: function() {
+                const p = document.getElementById('globalSettingsPanel');
+                if (p) p.style.display = 'none';
+            },
+            el: '#globalSettingsPanel'
+        });
+        // 面板关闭后松开射击键，避免退出弹窗后卡住按住状态
+        WSTouch.onPanelClosed(function() { setMouseDown(false); });
+    }
     function createUI() {
-        if (!IS_TOUCH_DEVICE || root) return;
-        root = document.createElement('div');
-        root.id = 'touchUI';
-        root.style.cssText = [
-            'position:fixed', 'left:0', 'top:0', 'right:0', 'bottom:0',
-            'z-index:8000', 'pointer-events:none',
-            'touch-action:none', 'user-select:none', '-webkit-user-select:none',
-            '-webkit-tap-highlight-color:transparent'
-        ].join(';');
-        document.body.appendChild(root);
+        if (!IS_TOUCH_DEVICE) return;
+        if (!hasT()) return;
+        if (rootRef) return;
+        rootRef = WSTouch.ensureRoot ? WSTouch.ensureRoot() : document.body;
+        if (!rootRef) return;
         buildStick();
         buildButtons();
+        registerPanels();
         document.body.classList.add('touch-device');
+        syncFightVisibility();
+        setInterval(syncFightVisibility, 300);
     }
 
     return {

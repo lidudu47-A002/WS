@@ -1,11 +1,12 @@
 /* =====================================================================
- * scene-boot.js —— 单入口引导器
- * 优化清单第 19 条：读取 game.html?scene=black|prison，
- * 按 公用文件/js/script-manifest.js 的清单顺序注入全部场景脚本。
+ * scene-boot.js —— 场景引导器
+ * 优化清单第 19 条：由场景入口页（Black room/Black room.html、
+ * prison/prison.html）加载，按 公用文件/js/script-manifest.js 的
+ * 清单顺序注入全部场景脚本。
  *
  * 关键设计：
- *  1) game.html 的 <head> 内联脚本已把 <base href="场景目录/"> 写好，
- *     因此本文件内所有路径都相对「场景目录」，与原两套 HTML 语义一致
+ *  1) 入口页就位于场景目录内，其 <head> 内联脚本先写入 WS_SCENE_ID /
+ *     __WS_SCENE__，因此本文件内所有路径都相对「场景目录」
  *     （脚本里 ../公用文件/... 的写法无需改动）。
  *  2) 用 document.write 在解析期同步注入 <script>，保证传统全局脚本的
  *     加载与执行顺序完全等于原 HTML 的手写顺序，不引入 async 竞争。

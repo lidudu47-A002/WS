@@ -127,9 +127,11 @@ const names = Object.keys(ITEMS);
         lastTabInput = '';
 
         commandOverlay = document.createElement('div');
+        commandOverlay.id = 'wsCommandOverlay';
         commandOverlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:radial-gradient(ellipse at center, rgba(14,14,22,0.82) 0%, rgba(6,6,10,0.92) 100%);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);z-index:1000;display:flex;flex-direction:column;justify-content:center;align-items:center;animation:cmdFadeIn 0.18s ease-out;';
 
         const wrapper = document.createElement('div');
+        wrapper.id = 'wsCommandBox';
         wrapper.style.cssText = 'width:80%;max-width:620px;background:linear-gradient(160deg, rgba(24,24,36,0.94) 0%, rgba(16,16,26,0.92) 100%);backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px);border:1px solid rgba(255,215,0,0.35);border-radius:18px;box-shadow:0 24px 80px rgba(0,0,0,0.7), 0 0 40px rgba(255,215,0,0.08);padding:22px 26px 18px 26px;position:relative;';
 
         // 标题

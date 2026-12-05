@@ -15,7 +15,7 @@ const KEY_MAP = {
     map: 'mp', hp: 'hp', gold: 'gd', level: 'lv', exp: 'ex', kills: 'kl',
     x: 'px', y: 'py', normalAttackMult: 'nam', skillDamageMult: 'sdm',
     hasSavePoint: 'hsp', savedData: 'sd', saveVersion: 'sv',
-    enemies: 'en', boss: 'bs', inventorySlots: 'is',
+    enemies: 'en', boss: 'bs', inventorySlots: 'is', hotbarSlots: 'hs',
     talentPoints: 'tp', learnedTalents: 'lt', achievementsUnlocked: 'au',
     totalGoldEarned: 'tge', bossDefeated: 'bd',
     hasCross: 'hc', crossProtectionAvailable: 'cpa', crossCooldownTimer: 'cct',
@@ -148,6 +148,7 @@ function doSave(now) {
         normalAttackMult: normalAttackMult,
         skillDamageMult: skillDamageMult,
         inventorySlots: inventorySlots.map(slot => slot ? { type: slot.type, count: slot.count } : null),
+        hotbarSlots: hotbarSlots.map(slot => slot ? { type: slot.type, count: slot.count } : null),
         talentPoints: talentPoints,
         learnedTalents: learnedTalents,
         achievementsUnlocked: achievementsUnlocked,
@@ -258,6 +259,14 @@ function respawn() {
         inventorySlots = new Array(INVENTORY_SIZE).fill(null);
     }
 
+    // 快捷栏 9 格：旧快照无该字段时保持当前快捷栏不变（复活不应清空玩家摆好的道具）
+    if (savedData.hotbarSlots) {
+        hotbarSlots = new Array(HOTBAR_SIZE).fill(null);
+        savedData.hotbarSlots.forEach((slot, i) => {
+            if (i < HOTBAR_SIZE && slot) hotbarSlots[i] = { type: slot.type, count: slot.count };
+        });
+    }
+
     if (savedData.talentPoints !== undefined) talentPoints = savedData.talentPoints;
     if (savedData.learnedTalents) learnedTalents = savedData.learnedTalents;
     if (savedData.achievementsUnlocked) achievementsUnlocked = savedData.achievementsUnlocked;
@@ -341,7 +350,7 @@ function respawn() {
         });
     }
     rebaseEnemyTimers(enemies);
-    if (savedData.boss) {
+    if (savedData.boss && !(typeof wsBossShouldSkip === 'function' && wsBossShouldSkip())) {
         boss = {
             x: savedData.boss.x, y: savedData.boss.y, w: BOSS_SIZE, h: BOSS_SIZE,
             hp: savedData.boss.hp, maxHp: savedData.boss.maxHp,
@@ -414,6 +423,38 @@ function migrateSave(data) {
     return data;
 }
 
+// ========== X2#9：读档场景一致性校验 ==========
+// 存档里记录了所属场景（map: 'black' / 'prison'）。若与当前页面场景不一致，
+// 只把玩家坐标重置到本场景出生点；等级 / 金币 / 生命 / 背包 / 装备 / 天赋等角色数据
+// 全部原样保留。禁止清档、禁止删除存档键；旧档没有 map 字段时视为一致，不做任何处理。
+const WS_SCENE_SPAWN_X = 50;   // 与 load=black 跨场景进入时的出生坐标保持一致
+function wsCurrentSceneName() {
+    try {
+        if (typeof window.WS_isPrison === 'function') return window.WS_isPrison() ? 'prison' : 'black';
+        if (window.WS_SCENE_ID) return String(window.WS_SCENE_ID).toLowerCase() === 'prison' ? 'prison' : 'black';
+        return window.location.pathname.includes('prison') ? 'prison' : 'black';
+    } catch (e) {
+        return 'black';
+    }
+}
+function wsSceneMatchesSave(data) {
+    if (!data || typeof data !== 'object') return true;
+    if (data.map === undefined || data.map === null || data.map === '') return true;   // 旧档无该字段 → 视为一致
+    const raw = String(data.map).toLowerCase();
+    const savedMap = (raw === 'prison' || raw === 'jail' || raw === 'blackroom') ? (raw === 'blackroom' ? 'black' : raw) : raw;
+    const cur = wsCurrentSceneName();
+    if (savedMap === cur) return true;
+
+    // 场景不一致：仅重置坐标到本场景出生点，其余数据不动
+    player.x = WS_SCENE_SPAWN_X;
+    player.y = getGroundY();
+    try { cameraX = Math.max(0, Math.min(player.x - VIEW_W / 2, WORLD_W - VIEW_W)); } catch (e) { }
+    window.__wsSceneMismatch = { saved: savedMap, current: cur };
+    console.log('[存档] 场景不一致（存档=' + savedMap + '，当前=' + cur + '），已重置到本场景出生点，角色数据保留');
+    try { if (typeof showToast === 'function') showToast('存档来自另一场景，已回到本场景出生点'); } catch (e) { }
+    return false;
+}
+
 // ========== 修改 importSaveFromObject 以支持压缩格式 ==========
 function importSaveFromObject(saveObj) {
     if (isGuestMode()) return;
@@ -439,6 +480,8 @@ function importSaveFromObject(saveObj) {
     killCount = data.kills;
     player.x = data.x;
     player.y = data.y;
+    // X2#9：场景不一致时只重置坐标到本场景出生点，角色数据（等级/金币/生命/背包/装备/天赋）完整保留
+    wsSceneMatchesSave(data);
     normalAttackMult = data.normalAttackMult || 1.0;
     skillDamageMult = data.skillDamageMult || 1.0;
     hasSave = data.hasSavePoint || false;
@@ -455,6 +498,14 @@ function importSaveFromObject(saveObj) {
         inventorySlots = data.inventorySlots.map(slot => slot ? { type: slot.type, count: slot.count } : null);
     } else {
         inventorySlots = new Array(INVENTORY_SIZE).fill(null);
+    }
+
+    // 快捷栏 9 格：读旧档（无该字段）不报错，按空 9 格初始化
+    hotbarSlots = new Array(HOTBAR_SIZE).fill(null);
+    if (Array.isArray(data.hotbarSlots)) {
+        data.hotbarSlots.forEach((slot, i) => {
+            if (i < HOTBAR_SIZE && slot) hotbarSlots[i] = { type: slot.type, count: slot.count };
+        });
     }
 
     if (data.talentPoints !== undefined) talentPoints = data.talentPoints;
@@ -560,7 +611,7 @@ function importSaveFromObject(saveObj) {
         });
     }
     rebaseEnemyTimers(enemies);
-    if (data.boss) {
+    if (data.boss && !(typeof wsBossShouldSkip === 'function' && wsBossShouldSkip())) {
         let b = data.boss;
         if (b.cl !== undefined) {
             b = decompressObject(b, {});
@@ -632,6 +683,7 @@ function exportSave() {
         enemies: enemiesData,
         boss: bossData,
         inventorySlots: inventorySlots.map(slot => slot ? { type: slot.type, count: slot.count } : null),
+        hotbarSlots: hotbarSlots.map(slot => slot ? { type: slot.type, count: slot.count } : null),
         talentPoints, learnedTalents, achievementsUnlocked, totalGoldEarned, bossDefeated,
         hasCross: window.hasCross || false,
         crossProtectionAvailable: window.crossProtectionAvailable !== undefined ? window.crossProtectionAvailable : true,
@@ -833,6 +885,7 @@ function exportSaveToLocalStorage() {
         enemies: enemiesData,
         boss: bossData,
         inventorySlots: inventorySlots.map(slot => slot ? { type: slot.type, count: slot.count } : null),
+        hotbarSlots: hotbarSlots.map(slot => slot ? { type: slot.type, count: slot.count } : null),
         talentPoints, learnedTalents, achievementsUnlocked, totalGoldEarned, bossDefeated,
         hasCross: window.hasCross || false,
         crossProtectionAvailable: window.crossProtectionAvailable !== undefined ? window.crossProtectionAvailable : true,

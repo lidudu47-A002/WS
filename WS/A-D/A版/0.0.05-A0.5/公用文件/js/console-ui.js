@@ -237,8 +237,9 @@
 
     window.codeEditorOpen = false;
 
-    // 重定向 print
-    window.print = function(...args) {
+    // 编辑器内的 print：私有函数，绝不改写 window.print。
+    // 旧实现直接赋值 window.print，浏览器原生打印（Ctrl+P / 菜单打印）被永久劫持且从不还原。
+    function wsPrint(...args) {
         const message = args.map(arg => {
             if (arg === null) return 'null';
             if (typeof arg === 'object') {
@@ -247,7 +248,10 @@
             return String(arg);
         }).join(' ');
         addOutputMessage(message, 'normal');
-    };
+    }
+    /* new Function 的函数体只能在全局作用域查找变量，闭包内的 wsPrint 取不到，
+       故挂一个非原生名的全局别名供注入使用（不触碰 window.print） */
+    window.__wsPrint = wsPrint;
 
     function addOutputMessage(text, type = 'normal') {
         const p = document.createElement('p');
@@ -277,13 +281,13 @@
         const originalConsoleLog = console.log;
         console.log = function(...args) {
             originalConsoleLog.apply(console, args);
-            print(...args);
+            wsPrint(...args);
         };
         addOutputMessage(`>>> 执行代码 (${new Date().toLocaleTimeString()})`, 'success');
         try {
-            const executeCode = new Function('player', 'enemies', 'boss', 'gold', 'level', 'exp', 'killCount', 'playerHP', 'currentMaxHp', 'normalAttackMult', 'skillDamageMult', 'talentPoints', 'inventorySlots', 'projectiles', 'cameraX', 'gameOver', 'victory', 
+            const executeCode = new Function('player', 'enemies', 'boss', 'gold', 'level', 'exp', 'killCount', 'playerHP', 'currentMaxHp', 'normalAttackMult', 'skillDamageMult', 'talentPoints', 'inventorySlots', 'projectiles', 'cameraX', 'gameOver', 
                 `try {
-                    const print = window.print;
+                    const print = window.__wsPrint;
                     const addItem = window.addItem;
                     const summonEnemies = window.summonEnemies;
                     const addGoldEarned = window.addGoldEarned;
@@ -297,11 +301,24 @@
                     let __killCount = killCount;
                     let __playerHP = playerHP;
                     ${code}
+                    // 用户常直接写 playerHP = ... （见编辑器占位示例），此时改的是形参而非 __playerHP，
+                    // 这里把形参的改动同步回来，保证控制台的改血操作真正落到 __playerHP。
+                    if (typeof playerHP === 'number' && !isNaN(playerHP)) __playerHP = playerHP;
                     if (typeof __gold !== 'undefined') window.gold = __gold;
                     if (typeof __level !== 'undefined') window.level = __level;
                     if (typeof __exp !== 'undefined') window.exp = __exp;
                     if (typeof __killCount !== 'undefined') window.killCount = __killCount;
-                    if (typeof __playerHP !== 'undefined') window.playerHP = Math.min(window.currentMaxHp, Math.max(0, __playerHP));
+                    if (typeof __playerHP !== 'undefined' && !isNaN(__playerHP)) {
+                        // 旧逻辑取 window.currentMaxHp，而它恒为 undefined，Math.min(undefined, n) 得到 NaN，
+                        // 控制台一改血量 playerHP 就变成 NaN。这里优先用注入的 currentMaxHp，取不到时不设上限。
+                        const __maxHp = (typeof currentMaxHp === 'number' && isFinite(currentMaxHp) && currentMaxHp > 0)
+                            ? currentMaxHp
+                            : ((typeof window.currentMaxHp === 'number' && isFinite(window.currentMaxHp) && window.currentMaxHp > 0) ? window.currentMaxHp : 0);
+                        window.playerHP = (__maxHp > 0) ? Math.min(__maxHp, Math.max(0, __playerHP)) : Math.max(0, __playerHP);
+                        // playerHP 是 constants.js 的顶层 let，写 window 同名属性不会影响真实血量；
+                        // 优先走 setPlayerHP 受控写入，保证控制台改血真正生效且不会是 NaN。
+                        if (typeof window.setPlayerHP === 'function') window.setPlayerHP(__playerHP);
+                    }
                     if (window.panelVisible && typeof updatePanelUI === 'function') updatePanelUI();
                     if (typeof checkAchievements === 'function') checkAchievements();
                     if (typeof updatePlayerMaxHp === 'function') updatePlayerMaxHp();
@@ -310,7 +327,7 @@
                 } catch(err) {
                     throw err;
                 }`);
-            executeCode(player, enemies, boss, gold, level, exp, killCount, playerHP, currentMaxHp, normalAttackMult, skillDamageMult, talentPoints, inventorySlots, projectiles, cameraX, gameOver, victory);
+            executeCode(player, enemies, boss, gold, level, exp, killCount, playerHP, currentMaxHp, normalAttackMult, skillDamageMult, talentPoints, inventorySlots, projectiles, cameraX, gameOver);
             addOutputMessage('✅ 代码执行完毕', 'success');
             if (window.panelVisible && typeof updatePanelUI === 'function') updatePanelUI();
             if (typeof checkAchievements === 'function') checkAchievements();

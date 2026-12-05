@@ -734,7 +734,7 @@ canvas.addEventListener('mousedown', function(e) {
     { let r0 = canvas.getBoundingClientRect(), s0x = canvas.width/r0.width, s0y = canvas.height/r0.height;
       mouseScreenX = Math.min(Math.max(0, (e.clientX-r0.left)*s0x), VIEW_W);
       mouseScreenY = Math.min(Math.max(0, (e.clientY-r0.top)*s0y), VIEW_H); }
-    if (victory||gameOver) return;
+    if (gameOver) return;
     if (typeof invMouseDown === 'function' && invMouseDown(mouseScreenX, mouseScreenY)) { e.preventDefault(); return; }
     if (e.button===0) {
         if (currentWeapon && currentWeapon.isCompound) {
@@ -757,7 +757,7 @@ canvas.addEventListener('mouseup', function(e) {
       mouseScreenX = Math.min(Math.max(0, (e.clientX-r0.left)*s0x), VIEW_W);
       mouseScreenY = Math.min(Math.max(0, (e.clientY-r0.top)*s0y), VIEW_H); }
     if (typeof invMouseUp === 'function' && invMouseUp()) { e.preventDefault(); return; }
-    if (victory||gameOver) return;
+    if (gameOver) return;
     if (e.button===0 && compoundBowCharging) {
         e.preventDefault();
         fireCompoundBow();
@@ -785,8 +785,10 @@ window.addEventListener('keydown', function(e) {
         return;
     }
 
-    // Shift 组合键卸下装备（含神父服 Shift+4）
-    if (e.shiftKey) {
+    // Alt 组合键卸下装备（含神父服 Alt+4）
+    // 注意：不能再用 Shift——Shift 是按住下蹲键，下蹲钻矮通道时按 1~4 会被误判成卸装备，
+    // 静默把装备脱掉。Alt 不参与移动/下蹲，与下蹲、快捷栏均无冲突。
+    if (e.altKey && /^Digit[1-4]$/.test(e.code)) {
         if (e.code === 'Digit1') {
             e.preventDefault();
             unequipAccessory('clownMask');
@@ -831,7 +833,7 @@ window.addEventListener('keydown', function(e) {
     }
     if (window.gachaPanelOpen || window.petPanelOpen) return;
     if (window.codeEditorOpen) return;
-    if (victory||gameOver) return;
+    if (gameOver) return;
 
     // 角色/背包/商店/指令面板打开时：仅放行关闭键（P/E/H/T），其余输入暂停
     if (characterPanelOpen || window.gamePanelOpen || window.shopPanelOpen || (typeof window.isCommandActive === 'function' && window.isCommandActive())) {
@@ -878,10 +880,17 @@ window.addEventListener('keydown', function(e) {
     }
 
     let c = e.code;
-    if (c >= 'Digit1' && c <= 'Digit9') {
+    // 快捷栏 1~9（含小键盘）：一次按键只消耗一次道具。
+    // 旧逻辑里 slotIndex 未声明（引用未定义变量），且两个 if 共用同一 slotIndex，
+    // 同一次按键会在快捷栏与背包各消耗一格，造成双消耗。
+    const hotbarKeyMatch = /^(?:Digit|Numpad)([1-9])$/.exec(c);
+    if (hotbarKeyMatch) {
         e.preventDefault();
-        if (slotIndex >= 0 && slotIndex < HOTBAR_SIZE) useItemFromSlot(slotIndex, true);
-        if (slotIndex >= 0 && slotIndex < INVENTORY_SIZE) useItemFromSlot(slotIndex);
+        const slotIndex = parseInt(hotbarKeyMatch[1], 10) - 1;
+        // 优先用快捷栏该格；该格为空时才回退到背包同序号格，避免重复消耗
+        let usedByHotbar = false;
+        if (slotIndex >= 0 && slotIndex < HOTBAR_SIZE) usedByHotbar = (useItemFromSlot(slotIndex, true) === true);
+        if (!usedByHotbar && slotIndex >= 0 && slotIndex < INVENTORY_SIZE) useItemFromSlot(slotIndex);
         return;
     }
     if (c === 'KeyE') {
@@ -927,10 +936,12 @@ window.addEventListener('keyup', function(e) {
     else if (c==='ArrowDown') { arrowDown=false; e.preventDefault(); }
 });
 
-// 优化清单第 18 条：补触屏输入。左半屏为虚拟方向键（按下后左右滑动），
-// 右半屏轻点=攻击、上滑=跳跃；一律通过派发 KeyboardEvent 复用既有键盘输入路径，
-// 避免再写一套移动/跳跃逻辑造成双份维护。
-(function initTouchControls() {
+// v0.0.05-A0.5-compatibility：旧的"左半屏滑动移动 / 右半屏轻点攻击 / 上滑跳跃"
+// 触屏实现已停用，改由 公用文件/js/touch-controls.js 统一接管
+// （虚拟摇杆 + 独立攻击/跳跃键 + 快捷菜单 + 可调布局）。
+// 旧实现代码保留在此，仅作回滚参考，运行期不会执行（原始文件已备份到桌面 D 目录）。
+(function initTouchControlsLegacy() {
+    if (true) return;
     if (!('ontouchstart' in window)) return;
     const TOUCH_DEAD_ZONE = 18;
     const SWIPE_JUMP_PX = 40;
@@ -944,7 +955,7 @@ window.addEventListener('keyup', function(e) {
     function panelBlocked() {
         return !!(window.gachaPanelOpen || window.petPanelOpen || window.gamePanelOpen ||
             window.shopPanelOpen || window.codeEditorOpen || characterPanelOpen ||
-            talentOpen || achievementOpen || victory || gameOver);
+            talentOpen || achievementOpen || gameOver);
     }
 
     function pressKey(code, type) {
@@ -1423,13 +1434,75 @@ function updateParticles() {
 // 否则 __bossJumping 会一直为 true，第二次遭遇 BOSS 就不再跳转。
 window.addEventListener('pageshow', function () { window.__bossJumping = false; });
 
+// 复用 #victoryMessage 显示"BOSS 已击败"：原先 victory 变量从不置真，该层永远不出现；
+// 这里只做过场文字提示，自动淡出，不冻结主循环、不拦截玩家操作。
+var _bossTipTimer = null;
+function wsShowBossDefeatedTip() {
+    const el = (typeof victoryMsgDiv !== 'undefined' && victoryMsgDiv) ? victoryMsgDiv : document.getElementById('victoryMessage');
+    if (!el) return;
+    el.textContent = '👑 BOSS 已击败！';
+    el.style.transition = 'opacity 0.6s ease';
+    el.style.opacity = '1';
+    el.style.display = 'block';
+    if (_bossTipTimer) clearTimeout(_bossTipTimer);
+    _bossTipTimer = setTimeout(function () {
+        el.style.opacity = '0';
+        setTimeout(function () { el.style.display = 'none'; el.style.opacity = '1'; }, 650);
+    }, 2200);
+}
+
+// ---------- 主游戏侧 BOSS 归零结算 ----------
+// 主循环的伤害走 DoT 扣血，此前没有任何"boss.hp 归零"分支：hp 到 0 后 boss 仍留在场景里，
+// 成为打不死的残影，bossDefeated 也不会置位，监狱终局跳转因此失效。
+function checkBossDefeated() {
+    if (!boss || !(boss.hp <= 0)) return false;
+    const bossSceneKey = (typeof wsGetBossSceneKey === 'function') ? wsGetBossSceneKey() : 'blackroom';
+    boss = null;
+    bossDefeated = true;
+    if (typeof checkAchievements === 'function') checkAchievements();
+    // 先落盘：存档内 boss 为 null、bossDefeated 为 true，读档不会再复活该 BOSS
+    try {
+        if (typeof exportSaveToLocalStorage === 'function') exportSaveToLocalStorage();
+    } catch (err) {
+        console.warn('[BOSS] 击败后存档失败', err);
+    }
+    // 监狱场景补写终局标记 bd，与 BOSS 战胜利口径保持一致，供 prison.html 的 finalRedirect 使用
+    if (bossSceneKey === 'prison') {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEYS.SAVE);
+            if (raw) {
+                const d = JSON.parse(raw);
+                if (d && typeof d === 'object') {
+                    d.bd = true;
+                    d.bossDefeated = true;
+                    localStorage.setItem(STORAGE_KEYS.SAVE, JSON.stringify(d));
+                }
+            }
+        } catch (err) {
+            console.warn('[BOSS] 写入终局标记失败', err);
+        }
+    }
+    if (typeof showInventoryMessage === 'function') showInventoryMessage('👑 BOSS 已被击败！');
+    // X2#4：原 victory 死变量从不置真，现改为复用 #victoryMessage 做过场提示（自动淡出，不冻结主循环）
+    try { wsShowBossDefeatedTip(); } catch (err) { console.warn('[BOSS] 击败提示显示失败', err); }
+    // X2#6：BOSS 击败后再次执行终局判定（监狱场景直接跳转森林；黑屋 finalRedirect 为 null 自动跳过）
+    setTimeout(function () {
+        try {
+            if (typeof window.WSCheckFinalRedirect === 'function') window.WSCheckFinalRedirect();
+        } catch (err) {
+            console.warn('[BOSS] 终局判定失败', err);
+        }
+    }, 1400);
+    return true;
+}
+
 // ---------- 主更新循环 ----------
 function update(now) {
     // 优化清单第 23 条：改用实测帧间隔，替代硬编码 16.67；掉帧或从后台恢复时停顿/缩放时长才准确（上限 50ms 防止跳帧过大）
     const _dtMs = Math.min(50, Math.max(1, now - (window._lastUpdateTime || now - 16.67)));
     if (window.gachaPanelOpen || window.petPanelOpen) return;
     if (window.codeEditorOpen) return;
-    if (victory || gameOver) return;
+    if (gameOver) return;
     if (talentOpen || achievementOpen) {
         if (typeof updateInventory === 'function') updateInventory();
         return;
@@ -1440,12 +1513,15 @@ function update(now) {
         if (typeof updateInventory === 'function') updateInventory();
         return;
     }
+    // BOSS 血量归零先结算，避免死掉的 BOSS 继续触发遭遇战
+    if (boss && boss.hp <= 0) checkBossDefeated();
     if (boss) {
         const dist = Math.abs((player.x + player.w/2) - (boss.x + boss.w/2));
         if (dist <= 120 && !window.__bossJumping) {
-            // 遭遇 BOSS 一律进入 BOSS 战。
-            // 旧逻辑读 ws_boss_cleared 记录（打过一次就永久不再触发），是早期遗留；
-            // 这里直接移除该判定，避免"碰到 BOSS 毫无反应"。
+            // 该场景 BOSS 已在 BOSS 战中击败（离开再回来 / 读档）时不再重复开战：
+            // 正常情况下 createBoss 已从生成阶段跳过，这里是双保险，
+            // 同时清掉残留实体，避免"BOSS 站着但碰到毫无反应"。
+            if (typeof wsBossShouldSkip === 'function' && wsBossShouldSkip()) { boss = null; return; }
             window.__bossJumping = true;
             try {
                 if (typeof exportSaveToLocalStorage === 'function') exportSaveToLocalStorage();
@@ -1455,7 +1531,10 @@ function update(now) {
             // 存档已落盘，跳过 beforeunload 的"请先按 S 保存"拦截，避免来回弹窗
             window.hasManualSave = true;
             const guestParam = (typeof isGuestMode === 'function' && isGuestMode()) ? '&guest=1' : '';
-            window.location.href = (window.WS_url ? window.WS_url('../公用文件/boss-battle/index.html') : '../公用文件/boss-battle/index.html') + '?scene=blackroom&lv=' + level + guestParam;
+            // 场景 key 必须按当前场景取：黑屋 'blackroom'、监狱 'prison'。
+            // 旧逻辑硬编码 scene=blackroom，监狱 BOSS 会误进黑屋战。
+            const bossSceneKey = (typeof wsGetBossSceneKey === 'function') ? wsGetBossSceneKey() : 'blackroom';
+            window.location.href = (window.WS_url ? window.WS_url('../公用文件/boss-battle/index.html') : '../公用文件/boss-battle/index.html') + '?scene=' + bossSceneKey + '&lv=' + level + guestParam;
             return;
         }
     }
@@ -1760,3 +1839,6 @@ function loop(t) {
     console.error('[WS] ' + message);
     if (typeof showToast === 'function') showToast(message, 'error');
 })();
+
+// 显式挂到 window：指令控制台（console-ui.js）通过 window.* 取用，避免跨脚本取不到
+window.summonEnemies = summonEnemies;

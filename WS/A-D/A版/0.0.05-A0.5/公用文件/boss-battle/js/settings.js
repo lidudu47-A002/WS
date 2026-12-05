@@ -85,6 +85,11 @@
                 <label>BOSS战音乐</label>
                 <input type="checkbox" id="bossMusicCheckbox"> 开启
             </div>
+            <div class="settings-item" id="touchLayoutRow" style="display:none">
+                <label>触屏布局</label>
+                <button id="openTouchLayoutBtn" style="padding:8px 14px;border-radius:10px;border:1px solid rgba(150,190,255,.35);background:rgba(90,130,200,.35);color:#e6f0ff;font-size:13px">调整摇杆 / 按键</button>
+                <div class="hint">* 仅触屏设备可用：在屏幕上点按/拖动设定摇杆位置，滑块调整按键大小与透明度，设置自动保存</div>
+            </div>
             <div class="settings-footer">
                 <button id="saveSettingsBtn">保存</button>
             </div>
@@ -99,6 +104,19 @@
         const saveBtn = panel.querySelector('#saveSettingsBtn');
         
         closeBtn.onclick = () => { panel.style.display = 'none'; };
+
+        // 触屏布局入口（仅触屏设备可见）：交由 touch-common.js 的统一引擎处理
+        const touchBtn = panel.querySelector('#openTouchLayoutBtn');
+        if (touchBtn) {
+            touchBtn.onclick = () => {
+                panel.style.display = 'none';
+                if (window.WSTouch && window.WSTouch.openLayoutPanel) {
+                    window.WSTouch.openLayoutPanel();
+                } else {
+                    showToast('当前设备不支持触屏布局调整');
+                }
+            };
+        }
         saveBtn.onclick = () => {
             const newLimit = parseInt(fpsSelect.value);
             const newMusic = musicCheck.checked;
@@ -122,8 +140,14 @@
         const panel = ensureSettingsPanel();
         const fpsSelect = document.getElementById('fpsLimitSelect');
         const musicCheck = document.getElementById('bossMusicCheckbox');
+        const touchRow = document.getElementById('touchLayoutRow');
         if (fpsSelect) fpsSelect.value = settings.fpsLimit;
         if (musicCheck) musicCheck.checked = settings.bossMusicEnabled;
+        /* 触屏布局入口：只在触屏设备出现，桌面端保持原样 */
+        if (touchRow) {
+            const isTouch = !!(window.WSTouch && window.WSTouch.isTouchDevice && window.WSTouch.isTouchDevice());
+            touchRow.style.display = isTouch ? '' : 'none';
+        }
         panel.style.display = 'block';
     }
     
@@ -135,17 +159,59 @@
         }
     });
     
-    // 如果页面中有游戏按钮容器，则添加一个设置按钮（可选）
+    // BOSS 战页面没有 gameButtonsContainer（该 id 仅存在于 主页\index.html），
+    // 旧实现 container 恒为 null，整个函数是死代码，桌面端只能靠隐藏快捷键 Q。
+    // 现改为 body 兜底；BOSS 战 style.css 未定义 .settings-panel / .btn-settings，
+    // 故在此注入一份极简样式，并把按钮固定在右上角（顶部是玩家血条、底部是 BOSS 血条，均不遮挡）。
+    function ensureSettingsEntryStyle() {
+        if (document.getElementById('wsBossSettingsStyle')) return;
+        const st = document.createElement('style');
+        st.id = 'wsBossSettingsStyle';
+        st.textContent = [
+            '#settingsBtn { position: fixed; right: 16px; top: 16px; z-index: 30;',
+            '  padding: 6px 14px; font-family: inherit; font-size: 13px; letter-spacing: 1px;',
+            '  color: #e8e2ff; background: rgba(28, 22, 48, 0.85);',
+            '  border: 1px solid rgba(140, 100, 255, 0.55); border-radius: 6px; cursor: pointer; }',
+            '#settingsBtn:hover { background: rgba(60, 46, 100, 0.95); }',
+            '#globalSettingsPanel { position: fixed; right: 16px; top: 56px; z-index: 31;',
+            '  min-width: 240px; padding: 14px 16px; font-size: 13px; line-height: 1.7;',
+            '  color: #e8e2ff; background: rgba(12, 9, 22, 0.96);',
+            '  border: 1px solid rgba(140, 100, 255, 0.45); border-radius: 8px; }',
+            '#globalSettingsPanel .settings-header { display: flex; align-items: center;',
+            '  justify-content: space-between; margin-bottom: 8px; font-size: 14px; }',
+            '#globalSettingsPanel .settings-item { margin: 8px 0; }',
+            '#globalSettingsPanel select, #globalSettingsPanel button { font-family: inherit;',
+            '  font-size: 13px; color: #e8e2ff; background: rgba(40, 32, 66, 0.9);',
+            '  border: 1px solid rgba(140, 100, 255, 0.45); border-radius: 6px; padding: 4px 8px; cursor: pointer; }',
+            '#globalSettingsPanel .hint { color: #9b93b8; font-size: 11px; margin-top: 4px; }'
+        ].join('\n');
+        document.head.appendChild(st);
+    }
+
     function addSettingsButtonIfNeeded() {
-        const container = document.getElementById('gameButtonsContainer');
-        if (container && !document.getElementById('settingsBtn')) {
-            const btn = document.createElement('button');
-            btn.id = 'settingsBtn';
-            btn.className = 'btn btn-settings';
-            btn.textContent = '⚙️ 设置';
-            btn.onclick = openSettingsPanel;
-            container.appendChild(btn);
-        }
+        // 触屏端 touch.js 已自带常驻"设置"胶囊按钮（左下方），此处不再重复建入口
+        const isTouchEnv = (function () {
+            try {
+                if (typeof Touch !== 'undefined' && Touch && typeof Touch.isTouch === 'function') return Touch.isTouch();
+                const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+                return ((navigator.maxTouchPoints || 0) > 0 || ('ontouchstart' in window)) && coarse;
+            } catch (e) { return false; }
+        })();
+        if (isTouchEnv) return;
+        const host = document.getElementById('gameButtonsContainer');
+        const container = host || document.body;
+        if (!container) return;
+        if (document.getElementById('settingsBtn')) return;
+        const btn = document.createElement('button');
+        btn.id = 'settingsBtn';
+        btn.className = 'btn btn-settings';
+        btn.type = 'button';
+        btn.textContent = '⚙ 设置';
+        btn.title = '帧率 / BOSS 战音乐（快捷键 Q）';
+        btn.onclick = openSettingsPanel;
+        /* 只有 BOSS 战页面（无 gameButtonsContainer）需要注入兜底样式 */
+        if (!host) ensureSettingsEntryStyle();
+        container.appendChild(btn);
     }
     
     function init() {

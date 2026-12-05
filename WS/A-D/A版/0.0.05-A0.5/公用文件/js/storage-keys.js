@@ -12,7 +12,9 @@
         USERS: 'ws_users',                    // localStorage：用户表
         TOKEN: 'ws_token',                    // sessionStorage：登录令牌
         PENDING_SAVE: 'ws_pending_save',      // localStorage：待导入存档
-        SAVE: 'black_room_prison_save'        // localStorage：游戏主存档
+        SAVE: 'black_room_prison_save',       // localStorage：游戏主存档
+        NEWBIE_CLEARED: 'ws_newbie_cleared',  // localStorage：新手关（tutorial）通关时间戳
+        TUTORIAL_DONE: 'ws_tutorial_done'     // localStorage：教程引导已完成
     });
 
     // 已废弃的旧键名，仅用于启动期迁移
