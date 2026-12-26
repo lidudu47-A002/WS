@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>成语古诗 · 砸金蛋</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  color:#f3ecdf;background:#08060f;min-height:100vh;overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+/* 动态渐变背景（参考 动态背景.css：125deg 多色 + background-size 400% + 20s 无限循环） */
+body::before{
+  content:"";position:fixed;inset:0;z-index:-2;
+  background:linear-gradient(125deg,#140f22 0%,#2a1c46 16%,#123049 34%,#1b2a52 50%,#3a1f38 70%,#140f22 100%);
+  background-size:400% 400%;
+  animation:bgmove 26s ease-in-out infinite;
+}
+@keyframes bgmove{
+  0%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+  100%{background-position:0% 50%}
+}
+body::after{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.9;
+  background-image:
+    radial-gradient(900px 600px at 15% -5%, rgba(255,190,80,.16), transparent 60%),
+    radial-gradient(800px 700px at 90% 105%, rgba(120,80,255,.18), transparent 62%),
+    radial-gradient(rgba(255,255,255,.05) 1px, transparent 1px);
+  background-size:auto,auto,3px 3px;
+}
+:root{--ecb:#ffd35c}
+@property --ecb-ang{syntax:'<angle>';initial-value:0deg;inherits:false}
+@keyframes ecbSpin{to{--ecb-ang:360deg}}
+@media (prefers-reduced-motion: reduce){
+  body::before{animation:none}
+}
+.hidden{display:none !important}
+
+#app{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:26px 16px 40px}
+.screen{display:none;width:100%;max-width:860px}
+.screen.active{display:block;animation:fadeUp .38s cubic-bezier(.2,.7,.3,1)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* ===== 菜单 ===== */
+.hero{text-align:center;margin:0 0 30px}
+.hero h1{
+  font-size:clamp(26px,5vw,44px);letter-spacing:.14em;margin:0 0 12px;font-weight:800;
+  background:linear-gradient(180deg,#fff8da,#ffcf5c 45%,#d59217 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 8px 26px rgba(255,190,60,.28));
+}
+.hero p{margin:0;color:#a99f8c;font-size:13.5px;letter-spacing:.1em}
+
+.diffs{display:grid;grid-template-columns:repeat(auto-fit,minmax(238px,1fr));gap:14px}
+.diff-card{
+  position:relative;text-align:left;cursor:pointer;border:1px solid rgba(255,215,120,.18);
+  background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));
+  border-radius:18px;padding:16px 18px 15px;color:inherit;font-family:inherit;
+  transition:transform .22s cubic-bezier(.2,.7,.3,1),border-color .22s,background .22s;
+  overflow:hidden;display:block;width:100%;
+}
+.diff-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c);box-shadow:0 0 18px var(--c)}
+.diff-card:hover{transform:translateY(-3px);border-color:rgba(255,215,120,.44);background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.03))}
+.diff-card.done{opacity:.6;cursor:default;transform:none}
+.diff-card.done::after{content:"已通关";position:absolute;right:14px;top:14px;font-size:11.5px;color:#7be0a5;border:1px solid rgba(123,224,165,.4);padding:2px 9px;border-radius:999px}
+.d-tag{display:inline-block;font-size:11px;letter-spacing:.18em;color:var(--c);border:1px solid currentColor;border-radius:999px;padding:2px 9px;margin-bottom:9px;opacity:.9}
+.d-name{display:block;font-size:19px;font-weight:700;margin-bottom:5px;letter-spacing:.06em}
+.d-desc{display:block;font-size:12.5px;color:#a89e8e;line-height:1.6;margin-bottom:10px;min-height:20px}
+.d-meta{display:block;font-size:12px;color:#8d8474;letter-spacing:.04em}
+.d-state{display:inline-block;margin-top:10px;font-size:13px;color:#ffd35c;font-weight:600}
+
+.menu-foot{
+  margin-top:24px;display:flex;flex-wrap:wrap;align-items:center;gap:12px;
+  border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.035);
+  border-radius:16px;padding:14px 18px;
+}
+.mf-item{display:flex;align-items:baseline;gap:8px;font-size:13px;color:#a89e8e}
+.mf-item b{font-size:18px;color:#ffd35c;font-variant-numeric:tabular-nums}
+.menu-foot .btn{margin-left:auto}
+
+.btn{
+  font-family:inherit;font-size:15px;font-weight:600;border-radius:12px;border:1px solid transparent;
+  padding:11px 22px;cursor:pointer;transition:transform .18s,box-shadow .18s,background .18s;
+  letter-spacing:.05em;
+  position:relative;overflow:hidden;isolation:isolate;
+}
+/* 边收按钮（参考 边收按钮.css：hover 时 before/after 各扩至 50%，左右合拢） */
+.btn::before,.btn::after{
+  content:"";position:absolute;top:0;bottom:0;width:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.46),rgba(255,255,255,.16));
+  transition:width .5s cubic-bezier(.4,0,.2,1);
+}
+.btn::before{left:0}
+.btn::after{right:0}
+.btn:hover::before,.btn:hover::after,
+.btn:focus-visible::before,.btn:focus-visible::after{width:50%}
+.btn.ghost::before,.btn.ghost::after{background:linear-gradient(180deg,rgba(255,215,120,.28),rgba(255,215,120,.12))}
+.btn.primary{background:linear-gradient(180deg,#ffe08a,#f0b02a);color:#3a2600;box-shadow:0 8px 22px rgba(240,176,42,.28)}
+.btn.primary:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(240,176,42,.36)}
+.btn.gold{background:linear-gradient(180deg,#ffd35c,#e28f10);color:#3a2600;box-shadow:0 10px 28px rgba(255,180,40,.34)}
+.btn.gold:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(255,180,40,.44)}
+.btn.ghost{background:transparent;border-color:rgba(255,215,120,.3);color:#e8dcc4;font-size:13.5px;padding:9px 18px}
+.btn.ghost:hover{background:rgba(255,215,120,.1)}
+
+/* ===== 答题 ===== */
+#screen-game{max-width:760px}
+.hud{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px;flex-wrap:wrap}
+.hud-l,.hud-r{display:flex;align-items:center;gap:10px}
+.chip{
+  font-size:12px;letter-spacing:.14em;padding:4px 12px;border-radius:999px;
+  background:rgba(255,215,120,.12);border:1px solid rgba(255,215,120,.34);color:#ffd35c;
+}
+.hud-prog{font-size:13px;color:#a89e8e;font-variant-numeric:tabular-nums;letter-spacing:.08em}
+.hud-score{font-size:13px;color:#a89e8e}
+.hud-score b{color:#ffd35c;font-size:17px;font-variant-numeric:tabular-nums}
+.icon-btn{
+  font-family:inherit;font-size:12.5px;padding:6px 13px;border-radius:10px;cursor:pointer;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#ddd2bd;
+}
+.icon-btn:hover{background:rgba(255,255,255,.12)}
+.bar{height:6px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden;margin-bottom:18px}
+.bar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#ffd35c,#ff9a3c);transition:width .45s cubic-bezier(.2,.7,.3,1)}
+
+.qcard{
+  position:relative;
+  border:1px solid rgba(255,215,120,.16);border-radius:22px;padding:24px 24px 22px;
+  background:linear-gradient(165deg,rgba(255,255,255,.075),rgba(255,255,255,.018));
+  box-shadow:0 26px 60px rgba(0,0,0,.45);
+  backdrop-filter:blur(4px);
+}
+.qhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.qtype{font-size:12px;letter-spacing:.2em;color:#ffd35c}
+.qtag{font-size:12px;color:#877e6e;letter-spacing:.06em}
+.qtext{
+  font-size:clamp(17px,2.4vw,21px);line-height:1.85;letter-spacing:.05em;font-weight:600;
+  color:#f6efdf;text-align:center;padding:6px 4px 4px;
+}
+.qpoem{
+  margin-top:14px;text-align:center;font-size:clamp(19px,3vw,25px);line-height:2.1;
+  letter-spacing:.12em;color:#ffe6a8;font-weight:500;
+  padding:16px 12px;border-radius:16px;
+  background:radial-gradient(ellipse at 50% 0%, rgba(255,205,90,.12), transparent 70%);
+  border:1px solid rgba(255,215,120,.14);
+}
+.qhint{margin-top:16px;text-align:center;font-size:13px;color:#8f8676;letter-spacing:.06em}
+.qhint.reveal{animation:hintIn .34s cubic-bezier(.2,.7,.3,1) both}
+@keyframes hintIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.arow{display:flex;gap:10px;margin-top:20px}
+#answerInput{
+  flex:1;min-width:0;font-family:inherit;font-size:18px;letter-spacing:.12em;text-align:center;
+  padding:14px 16px;border-radius:14px;border:1px solid rgba(255,215,120,.26);
+  background:rgba(0,0,0,.32);color:#fff6e2;outline:none;transition:border-color .2s,box-shadow .2s;
+}
+#answerInput::placeholder{font-size:13.5px;letter-spacing:.04em;color:#6d6557}
+#answerInput:focus{border-color:rgba(255,215,120,.66);box-shadow:0 0 0 4px rgba(255,190,60,.12)}
+#answerInput.shake{animation:shake .36s}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.fb{margin-top:16px;text-align:center;font-size:15px;line-height:1.9;letter-spacing:.05em;min-height:0}
+.fb.ok{color:#7be0a5}
+.fb.no{color:#ff8b8b}
+.fb b{color:#ffd35c;font-size:17px;letter-spacing:.14em}
+.fb.warn{color:#ffc76a}
+.fb .tries{display:block;margin-top:4px;font-size:12.5px;color:#8f8676;letter-spacing:.08em}
+#btnEgg,#btnNextWrong{display:block;width:100%;margin-top:16px;font-size:16px;padding:14px}
+.kbd-tip{margin-top:16px;text-align:center;font-size:11.5px;color:#5f584c;letter-spacing:.1em}
+
+/* ===== 覆盖层 ===== */
+.overlay{
+  position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:18px;
+  background:rgba(6,4,12,.84);backdrop-filter:blur(7px);
+}
+.overlay.show{display:flex;animation:fadeIn .26s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.egg-panel{
+  width:100%;max-width:560px;border-radius:24px;padding:20px 20px 22px;text-align:center;
+  border:1px solid rgba(255,215,120,.2);
+  background:linear-gradient(170deg,rgba(38,28,58,.96),rgba(16,12,26,.98));
+  box-shadow:0 30px 80px rgba(0,0,0,.7);
+  animation:pop .34s cubic-bezier(.2,.9,.3,1.2);
+}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+.egg-head{font-size:14px;letter-spacing:.2em;color:#ffd35c;margin-bottom:6px}
+#eggCanvas{display:block;width:100%;max-width:520px;height:300px;margin:0 auto;cursor:pointer;touch-action:manipulation}
+.egg-tip{font-size:12.5px;color:#8f8676;letter-spacing:.08em;margin-top:2px}
+.prize-card{
+  margin:14px auto 0;max-width:420px;border-radius:18px;padding:16px 18px;
+  border:1px solid rgba(255,215,120,.28);
+  background:radial-gradient(ellipse at 50% 0%, rgba(255,200,80,.18), rgba(255,255,255,.03) 70%);
+  animation:pop .4s cubic-bezier(.2,.9,.3,1.2);
+}
+.prize-icon{width:76px;height:76px;margin:0 auto 8px;animation:float 2.6s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.prize-name{font-size:19px;font-weight:800;letter-spacing:.14em;margin-bottom:6px}
+.prize-desc{font-size:13px;color:#a89e8e;line-height:1.7}
+.prize-legend{font-size:12px;color:#ffd35c;margin-top:8px;letter-spacing:.06em}
+#btnNextQ{display:block;width:100%;max-width:420px;margin:16px auto 0}
+
+/* ===== 结算 ===== */
+.final-wrap{text-align:center}
+.final-title{
+  font-size:clamp(26px,5vw,40px);font-weight:800;letter-spacing:.16em;margin:0 0 8px;
+  background:linear-gradient(180deg,#fff8da,#ffcf5c 50%,#d59217);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.final-sub{color:#a89e8e;font-size:14px;letter-spacing:.1em;margin-bottom:24px}
+.final-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:20px}
+.fcell{
+  border-radius:16px;padding:16px 12px;border:1px solid rgba(255,215,120,.16);
+  background:linear-gradient(165deg,rgba(255,255,255,.07),rgba(255,255,255,.02));
+}
+.fcell span{display:block;font-size:12px;color:#93897a;letter-spacing:.12em;margin-bottom:8px}
+.fcell b{font-size:26px;color:#ffd35c;font-variant-numeric:tabular-nums}
+.fcell b small{font-size:13px;color:#93897a;font-weight:400;margin-left:2px}
+.diff-rows{display:flex;flex-direction:column;gap:8px;margin-bottom:22px;text-align:left}
+.drow{display:flex;align-items:center;gap:12px;font-size:13px;color:#b8ad99;padding:9px 14px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06)}
+.drow .dr-name{width:82px;color:#e6dcc8;letter-spacing:.06em}
+.drow .dr-bar{flex:1;height:6px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
+.drow .dr-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#ffd35c,#ff9a3c)}
+.drow .dr-num{font-variant-numeric:tabular-nums;color:#ffd35c;width:78px;text-align:right}
+.toast{
+  position:fixed;left:50%;bottom:34px;transform:translateX(-50%) translateY(20px);z-index:60;
+  padding:11px 22px;border-radius:999px;font-size:13.5px;letter-spacing:.06em;
+  background:rgba(30,22,46,.96);border:1px solid rgba(255,215,120,.3);color:#ffd35c;
+  opacity:0;transition:.34s;pointer-events:none;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:520px){
+  .qcard{padding:20px 16px 18px;border-radius:18px}
+  #eggCanvas{height:250px}
+  .menu-foot .btn{margin-left:0;width:100%}
+}
+
+/* ===== 电流边框（参考 电流边框.css：inset -2px 描边 + 环绕光弧） ===== */
+@supports ((mask-composite: exclude) or (-webkit-mask-composite: xor)){
+  .qcard::after,.egg-panel::after,.prize-card::after{
+    content:"";position:absolute;inset:-2px;border-radius:inherit;pointer-events:none;
+    padding:2px;
+    background:conic-gradient(from var(--ecb-ang),
+      rgba(255,255,255,0) 0deg 130deg,
+      rgba(255,211,92,.35) 190deg,
+      var(--ecb) 250deg,
+      #fff8d8 272deg,
+      var(--ecb) 292deg,
+      rgba(255,211,92,.30) 330deg,
+      rgba(255,255,255,0) 360deg);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;
+    mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    mask-composite:exclude;
+    animation:ecbSpin 5.6s linear infinite;
+    opacity:.9;
+  }
+  .egg-panel::after{animation-duration:4.2s}
+  @media (prefers-reduced-motion: reduce){
+    .qcard::after,.egg-panel::after,.prize-card::after{animation:none}
+  }
+}
+.prize-card{position:relative}
+
+/* ===== 磁吸光标（参考 磁吸光标.css：四角十字框跟随鼠标） ===== */
+.pointer{
+  position:fixed;left:-100px;top:-100px;width:44px;height:44px;z-index:9999;
+  pointer-events:none;opacity:0;transition:opacity .28s,transform .2s;
+  mix-blend-mode:screen;
+}
+.pointer.on{opacity:1}
+.pointer.hot{transform:scale(.74)}
+.pointer i{
+  position:absolute;width:11px;height:11px;border:2px solid var(--ecb);
+  border-radius:2px;opacity:.92;transition:border-color .2s;
+  box-shadow:0 0 8px rgba(255,211,92,.45);
+}
+.pointer i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}
+.pointer i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}
+.pointer i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}
+.pointer i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+.pointer.hot i{border-color:#8ef7cd;box-shadow:0 0 10px rgba(142,247,205,.55)}
+@media (hover: none){.pointer{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="screen-menu" class="screen active">
+    <div class="hero">
+      <h1>成语古诗 · 砸金蛋</h1>
+      <p>50 道题 · 50 个金蛋 · 神秘大奖仅此 1 个</p>
+    </div>
+    <div class="diffs" id="diffList"></div>
+    <div class="menu-foot">
+      <div class="mf-item"><span>总积分</span><b id="menuScore">0</b></div>
+      <div class="mf-item"><span>完成进度</span><b id="menuProgress">0 / 50</b></div>
+      <div class="mf-item"><span>已砸金蛋</span><b id="menuEggs">0</b></div>
+    </div>
+  </section>
+
+  <section id="screen-game" class="screen">
+    <div class="hud">
+      <div class="hud-l">
+        <span class="chip" id="hudDiff">Min</span>
+        <span class="hud-prog" id="hudProgress">1 / 10</span>
+      </div>
+      <div class="hud-r">
+        <span class="hud-score">积分 <b id="hudScore">0</b></span>
+      </div>
+    </div>
+    <div class="bar"><i id="hudBar"></i></div>
+    <div class="qcard">
+      <div class="qhead"><span class="qtype" id="qType">猜成语</span><span class="qtag" id="qTag">第 1 题</span></div>
+      <div class="qtext" id="qText"></div>
+      <div class="qpoem hidden" id="qPoem"></div>
+      <div class="qhint" id="qHint"></div>
+      <div class="arow">
+        <input id="answerInput" type="text" maxlength="14" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="键盘输入答案，按 Enter 提交" />
+        <button class="btn primary" id="btnSubmit">提交</button>
+      </div>
+      <div class="fb" id="feedback"></div>
+      <button class="btn gold hidden" id="btnEgg">砸金蛋 ×1</button>
+      <button class="btn gold hidden" id="btnNextWrong">本题已揭晓 · 进入下一题</button>
+    </div>
+    <div class="kbd-tip">Enter 提交 · Backspace 退格 · 空格键 或 点击金蛋 敲击</div>
+  </section>
+
+  <section id="screen-final" class="screen"></section>
+</div>
+
+<div class="overlay" id="eggOverlay">
+  <div class="egg-panel">
+    <div class="egg-head" id="eggTitle">第 1 个金蛋</div>
+    <canvas id="eggCanvas"></canvas>
+    <div class="egg-tip" id="eggTip">点击金蛋或按空格敲击</div>
+    <div class="prize-card hidden" id="prizeCard"></div>
+    <button class="btn gold hidden" id="btnNextQ">继续下一题</button>
+  </div>
+</div>
+
+<div class="pointer" id="pointer" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ==================== 基础工具 ==================== */
+var $ = function(s){ return document.querySelector(s); };
+
+function shuffle(arr){
+  for(var i=arr.length-1;i>0;i--){
+    var j = Math.floor(Math.random()*(i+1));
+    var t = arr[i]; arr[i]=arr[j]; arr[j]=t;
+  }
+  return arr;
+}
+
+function norm(s){
+  return String(s == null ? '' : s)
+    .replace(/[\s\u3000]+/g,'')
+    .replace(/[，。、！？；：""''（）《》〈〉【】·…—－～,.!?;:"'()<>\[\]\-_\/\\|`~@#$%^&*+=]/g,'')
+    .trim();
+}
+
+function variants(list){
+  var set = {};
+  list.forEach(function(x){
+    var n = norm(x);
+    if(!n) return;
+    set[n] = 1;
+    var parts = n.split(/[，,、]/).filter(Boolean);
+    if(parts.length > 1){ set[parts[0]] = 1; set[parts.join('')] = 1; }
+  });
+  return Object.keys(set);
+}
+
+/* ==================== 关卡数据 ==================== */
+/* 难度名称仅保留英文：Min / Low / Medium / High / Max（不再提供中文难度名） */
+var DIFFS = [
+  {key:'Min',    label:'Min',    desc:'耳熟能详的成语和名句',   per:10, color:'#7ee7b0'},
+  {key:'Low',    label:'Low',    desc:'常见成语，释义清晰',     per:20, color:'#7fd3ff'},
+  {key:'Medium', label:'Medium', desc:'需要一点积累与理解',     per:30, color:'#ffd166'},
+  {key:'High',   label:'High',   desc:'易混成语，细辨字义',     per:40, color:'#ff9f6a'},
+  {key:'Max',    label:'Max',    desc:'高阶成语，慎入',         per:50, color:'#ff7a8a'}
+];
+var DIFF_MAP = {};
+DIFFS.forEach(function(d){ DIFF_MAP[d.key] = d; });
+
+var RAW = {
+  Min: {
+    idioms: [
+      {q:'形容一下子完全明白过来。', a:['恍然大悟'], h:'第一个字是“恍”'},
+      {q:'一心一意，专心致志，没有别的念头。', a:['一心一意'], h:'开头是“一心”'},
+      {q:'形容兴致高，情绪热烈。', a:['兴高采烈'], h:'最后一个字是“烈”'},
+      {q:'形容做事认真细致，一点儿也不马虎。', a:['一丝不苟'], h:'“一丝不○”，○与“苟”有关'},
+      {q:'形容事情很容易做，毫不费力。', a:['轻而易举'], h:'最后一个字是“举”'},
+      {q:'形容时间过得非常快。', a:['光阴似箭','光阴如箭'], h:'和“箭”有关'},
+      {q:'白白地付出劳动，没有任何效果。', a:['徒劳无功','徒劳无益'], h:'“徒劳无○”'},
+      {q:'形容非常安静，一点声音也没有。', a:['鸦雀无声','悄然无声','万籁俱寂'], h:'“鸦雀无○”'}
+    ],
+    poems: [
+      {lines:'白日依山尽，黄河入海流。<br>欲穷千里目，更上一层＿＿。', a:['楼'], hint:'王之涣《登鹳雀楼》'},
+      {lines:'床前明月光，疑是地上霜。<br>举头望明月，低头思＿＿。', a:['故乡','故里'], hint:'李白《静夜思》'}
+    ]
+  },
+  Low: {
+    idioms: [
+      {q:'比喻做事不考虑实际情况，机械地搬用别人的经验或方法。', a:['生搬硬套'], h:'“生搬硬○”'},
+      {q:'形容对人非常恭敬，十分有礼貌。', a:['毕恭毕敬'], h:'两个“毕”字'},
+      {q:'形容东西太多，来不及一一观看。', a:['目不暇接','目不暇给'], h:'“目不○接”'},
+      {q:'形容说话做事果断，毫不犹豫。', a:['斩钉截铁'], h:'和“钉”“铁”有关'},
+      {q:'形容很有兴味地谈论，说个不停。', a:['津津乐道','津津有味'], h:'叠字开头'},
+      {q:'比喻事情做到一半就停下来，不能坚持到底。', a:['半途而废'], h:'“半途而○”'},
+      {q:'形容彼此关系非常亲密，没有一点隔阂。', a:['亲密无间'], h:'“亲密无○”'},
+      {q:'比喻用空想来安慰自己。', a:['画饼充饥','望梅止渴'], h:'“画○充饥”'}
+    ],
+    poems: [
+      {lines:'接天莲叶无穷碧，<br>映日荷花别样＿＿。', a:['红'], hint:'杨万里《晓出净慈寺送林子方》'},
+      {lines:'飞流直下三千尺，<br>疑是银河落九＿＿。', a:['天'], hint:'李白《望庐山瀑布》'}
+    ]
+  },
+  Medium: {
+    idioms: [
+      {q:'形容双方力量相当，不分上下。', a:['旗鼓相当','势均力敌','不相上下'], h:'和“旗”“鼓”有关'},
+      {q:'比喻做了多余的事，反而把事情弄糟。', a:['画蛇添足'], h:'和蛇有关'},
+      {q:'形容说话或文章内容深刻，耐人寻味。', a:['意味深长','耐人寻味'], h:'“意味深○”'},
+      {q:'比喻在困难处境中互相帮助，共同渡过难关。', a:['相濡以沫','同舟共济','患难与共'], h:'和“沫”有关'},
+      {q:'形容考虑或做事非常全面，各方面都照顾到。', a:['面面俱到','面面俱圆'], h:'叠字开头'},
+      {q:'比喻被眼前的小事物蒙蔽，看不到全局。', a:['一叶障目'], h:'和“叶子”有关'},
+      {q:'形容技艺熟练，做事非常顺手。', a:['得心应手','游刃有余'], h:'“得心○手”'},
+      {q:'比喻经过反复艰苦的锻炼和考验。', a:['千锤百炼','百炼成钢'], h:'和“锤”“炼”有关'}
+    ],
+    poems: [
+      {lines:'会当凌绝顶，<br>一览众山＿＿。', a:['小'], hint:'杜甫《望岳》'},
+      {lines:'山重水复疑无路，<br>柳暗花明又一＿＿。', a:['村'], hint:'陆游《游山西村》'}
+    ]
+  },
+  High: {
+    idioms: [
+      {q:'形容处境非常危险，就像堆叠起来的蛋一样。', a:['危如累卵'], h:'“危如累○”'},
+      {q:'形容想法离奇，不切实际。', a:['想入非非','异想天开'], h:'“想入○○”'},
+      {q:'比喻说话或做事不直接从正面入手，而是从侧面曲折地表达或试探。', a:['旁敲侧击','拐弯抹角'], h:'“旁敲侧○”'},
+      {q:'指在战争中立下的功劳，泛指很大的贡献。', a:['汗马功劳','丰功伟绩'], h:'和“马”有关'},
+      {q:'比喻双方关系密切，一方受损，另一方也难以保全。', a:['唇亡齿寒','唇齿相依'], h:'和“嘴唇”“牙齿”有关'},
+      {q:'形容外表好看，内容空虚，没有实际用处。', a:['华而不实','虚有其表'], h:'“华而不○”'},
+      {q:'形容做事有条理，按照一定的步骤顺序进行。', a:['按部就班','循序渐进'], h:'“按部就○”'},
+      {q:'比喻说话或做事直截了当地指出问题的关键。', a:['一针见血','一语中的','一语道破'], h:'和“针”有关'}
+    ],
+    poems: [
+      {lines:'落红不是无情物，<br>化作春泥更护＿＿。', a:['花'], hint:'龚自珍《己亥杂诗》'},
+      {lines:'千磨万击还坚劲，<br>任尔东西南北＿＿。', a:['风'], hint:'郑燮《竹石》'}
+    ]
+  },
+  Max: {
+    idioms: [
+      {q:'形容说话或写文章时对每一个字句都仔细推敲。', a:['字斟句酌','咬文嚼字'], h:'和“斟”“酌”有关'},
+      {q:'形容言论或文章深刻透彻，切中要害。', a:['鞭辟入里','入木三分'], h:'“鞭辟入○”'},
+      {q:'比喻不合理地迁就现成的条件，或勉强凑合。', a:['削足适履'], h:'和“脚”“鞋”有关'},
+      {q:'形容藏书或著述极多。', a:['汗牛充栋','浩如烟海'], h:'和“牛”“屋子”有关'},
+      {q:'比喻疑神疑鬼，自己吓自己。', a:['杯弓蛇影','草木皆兵'], h:'和“杯子”“弓”有关'},
+      {q:'形容事情错综复杂，让人难以看清真相。', a:['扑朔迷离','错综复杂'], h:'“○○迷离”'},
+      {q:'只有虚名，实际并没有真才实学。', a:['徒有虚名','名不副实','有名无实'], h:'“徒有○名”'},
+      {q:'形容对事情看得非常清楚明白，就像看火一样。', a:['洞若观火','了如指掌'], h:'“洞若观○”'}
+    ],
+    poems: [
+      {lines:'沉舟侧畔千帆过，<br>病树前头万木＿＿。', a:['春'], hint:'刘禹锡《酬乐天扬州初逢席上见赠》'},
+      {lines:'会挽雕弓如满月，西北望，射天＿＿。', a:['狼'], hint:'苏轼《江城子·密州出猎》'}
+    ]
+  }
+};
+
+var BANK = {};
+(function buildBank(){
+  Object.keys(RAW).forEach(function(k){
+    var src = RAW[k], idioms = src.idioms, poems = src.poems;
+    var order = [
+      idioms[0], idioms[1], poems[0],
+      idioms[2], idioms[3], idioms[4],
+      poems[1], idioms[5], idioms[6], idioms[7]
+    ];
+    BANK[k] = order.map(function(item){
+      if(item.lines){
+        return {
+          type:'poem', diff:k, lines:item.lines,
+          ask:'补全诗句中缺的' + (item.a[0].length === 1 ? '一' : '两') + '个字',
+          keys:variants(item.a), a:item.a, h:item.hint
+        };
+      }
+      return {
+        type:'idiom', diff:k, q:item.q,
+        keys:variants(item.a), a:item.a, h:item.h
+      };
+    });
+  });
+})();
+
+/* ==================== 奖品 ==================== */
+var PRIZE_INFO = {
+  empty:   {name:'空蛋壳',   color:'#9aa4b0', desc:'里面空空如也……下次一定！'},
+  candy:   {name:'普通糖',   color:'#ff6b8b', desc:'甜甜的一颗糖，含在嘴里继续加油。'},
+  exam:    {name:'试卷',     color:'#8ed36a', desc:'一份试卷，做完再回来砸蛋！'},
+  pop:     {name:'棒棒糖',   color:'#5ec8ff', desc:'限定棒棒糖，甜度加倍！'},
+  shard:   {name:'金蛋碎片', color:'#ffd35c', desc:'闪闪发亮的碎片，值得收藏。'},
+  jackpot: {name:'神秘大奖', color:'#ff9a3c', desc:'全场唯一的至高奖励，恭喜你！'}
+};
+/* 奖品展示顺序：普通 → 特殊 → 最优 → 空 */
+var PRIZE_ORDER = ['candy','exam','pop','shard','jackpot','empty'];
+
+var ICON_SRC = {
+  empty:  'assets/shell_empty.png',
+  candy:  'assets/candy.png',
+  exam:   'assets/exam.png',
+  pop:    'assets/lollipop.png',
+  shard:  'assets/shard.png',
+  jackpot:'assets/jackpot.png'
+};
+
+/* ==================== 音效（Web Audio 实时合成） ==================== */
+var AudioCtor = window.AudioContext || window.webkitAudioContext;
+var ac = null;
+function actx(){
+  if(!AudioCtor) return null;
+  if(!ac){
+    try { ac = new AudioCtor(); } catch(e){ return null; }
+  }
+  if(ac.state === 'suspended'){ try{ ac.resume(); }catch(e){} }
+  return ac;
+}
+function tone(opt){
+  var c = actx(); if(!c) return;
+  var freq = opt.freq || 440, to = opt.to || null, dur = opt.dur || 0.25;
+  var type = opt.type || 'sine', vol = opt.vol == null ? 0.2 : opt.vol, delay = opt.delay || 0;
+  var t0 = c.currentTime + delay;
+  var o = c.createOscillator(), g = c.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t0);
+  if(to) o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(t0); o.stop(t0 + dur + 0.06);
+}
+function noiseBurst(opt){
+  var c = actx(); if(!c) return;
+  var dur = opt.dur || 0.2, vol = opt.vol == null ? 0.2 : opt.vol;
+  var freq = opt.freq || 1200, q = opt.q || 1, delay = opt.delay || 0;
+  var ftype = opt.type || 'lowpass';
+  var t0 = c.currentTime + delay;
+  var len = Math.max(1, Math.ceil(c.sampleRate * dur));
+  var buf = c.createBuffer(1, len, c.sampleRate);
+  var d = buf.getChannelData(0);
+  for(var i=0;i<len;i++){ d[i] = (Math.random()*2-1) * (1 - i/len); }
+  var src = c.createBufferSource(); src.buffer = buf;
+  var f = c.createBiquadFilter(); f.type = ftype; f.frequency.value = freq; f.Q.value = q;
+  var g = c.createGain();
+  g.gain.setValueAtTime(vol, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(f); f.connect(g); g.connect(c.destination);
+  src.start(t0); src.stop(t0 + dur + 0.03);
+}
+var sfx = {
+  click: function(){ tone({freq:660, dur:0.06, type:'triangle', vol:0.1}); },
+  correct: function(){
+    tone({freq:659.25, dur:0.15, type:'triangle', vol:0.17});
+    tone({freq:830.61, dur:0.15, type:'triangle', vol:0.15, delay:0.09});
+    tone({freq:1046.5, dur:0.3, type:'sine', vol:0.19, delay:0.18});
+  },
+  wrong: function(){
+    tone({freq:233, to:150, dur:0.3, type:'sawtooth', vol:0.12});
+    noiseBurst({dur:0.16, vol:0.08, freq:520});
+  },
+  hammer: function(){
+    noiseBurst({dur:0.15, vol:0.3, freq:2400, q:0.8});
+    tone({freq:130, to:62, dur:0.17, type:'sine', vol:0.28});
+  },
+  crack: function(){ noiseBurst({dur:0.3, vol:0.24, freq:3400, q:1.1}); },
+  reward: function(){
+    [523.25, 659.25, 783.99, 1046.5].forEach(function(f,i){
+      tone({freq:f, dur:0.22, type:'triangle', vol:0.16, delay:i*0.07});
+    });
+  },
+  jackpot: function(){
+    [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach(function(f,i){
+      tone({freq:f, dur:0.32, type:'sine', vol:0.17, delay:i*0.08});
+    });
+    noiseBurst({dur:0.5, vol:0.1, freq:6000, q:0.6, delay:0.08, type:'highpass'});
+  },
+  empty: function(){
+    tone({freq:300, to:180, dur:0.4, type:'sine', vol:0.14});
+    tone({freq:150, to:88, dur:0.5, type:'sine', vol:0.11, delay:0.1});
+  }
+};
+
+/* ==================== 全局状态 ==================== */
+function buildPool(){
+  /* 50 个金蛋的奖池：空 15 / 普通糖 10 / 试卷 10 / 棒棒糖 5 / 碎片 9 / 大奖 1 */
+  var arr = [];
+  var i;
+  for(i=0;i<15;i++) arr.push('empty');
+  for(i=0;i<10;i++) arr.push('candy');
+  for(i=0;i<10;i++) arr.push('exam');
+  for(i=0;i<5;i++)  arr.push('pop');
+  for(i=0;i<9;i++)  arr.push('shard');
+  arr.push('jackpot');
+  return shuffle(arr);
+}
+
+var state = {
+  bag: {empty:0, candy:0, exam:0, pop:0, shard:0, jackpot:0},
+  score: 0,
+  pool: buildPool(),
+  eggUsed: 0,
+  diffs: {},
+  cur: null,
+  submitted: false
+};
+
+DIFFS.forEach(function(d){ state.diffs[d.key] = {done:false, score:0, correct:0}; });
+
+function doneCount(){
+  return DIFFS.filter(function(d){ return state.diffs[d.key].done; }).length;
+}
+
+/* ==================== 屏幕切换 ==================== */
+function showScreen(id){
+  ['screen-menu','screen-game','screen-final'].forEach(function(k){
+    var el = document.getElementById(k);
+    if(el) el.classList.toggle('active', k === id);
+  });
+}
+
+/* ==================== 菜单 ==================== */
+function renderMenu(){
+  var list = $('#diffList');
+  list.innerHTML = DIFFS.map(function(d, di){
+    var st = state.diffs[d.key];
+    var meta = st.done
+      ? ('已通关 · ' + st.correct + '/10 正确 · ' + st.score + ' 分')
+      : ('10 题 · 每题 ' + d.per + ' 分');
+    return '<button class="diff-card' + (st.done ? ' done' : '') + '" data-key="' + d.key + '" style="--c:' + d.color + '">' +
+      '<span class="d-tag">LEVEL ' + (di + 1) + '</span>' +
+      '<span class="d-name">' + d.label + '</span>' +
+      '<span class="d-desc">' + d.desc + '</span>' +
+      '<span class="d-meta">' + meta + '</span>' +
+      '<span class="d-state">' + (st.done ? '✓ 已完成' : '开始挑战 →') + '</span>' +
+    '</button>';
+  }).join('');
+
+  Array.prototype.forEach.call(list.querySelectorAll('.diff-card'), function(btn){
+    btn.addEventListener('click', function(){
+      var key = btn.getAttribute('data-key');
+      if(state.diffs[key].done){ toast('该难度已通关，挑战其他难度吧'); return; }
+      sfx.click();
+      startDiff(key);
+    });
+  });
+
+  var total = doneCount() * 10;
+  $('#menuScore').textContent = state.score;
+  $('#menuProgress').textContent = total + ' / 50';
+  $('#menuEggs').textContent = state.eggUsed + ' / 50';
+}
+
+var toastTimer = null;
+function toast(msg){
+  var el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 2400);
+}
+
+/* ==================== 答题 ==================== */
+function startDiff(key){
+  var qs = BANK[key].slice();
+  state.cur = {key:key, qs:qs, idx:0, correct:0, score:0, eggOpened:false};
+  state.submitted = false;
+  showScreen('screen-game');
+  showQuestion();
+}
+
+function showQuestion(){
+  var c = state.cur;
+  var q = c.qs[c.idx];
+  var d = DIFF_MAP[c.key];
+  state.submitted = false;
+  c.eggOpened = false;
+
+  $('#hudDiff').textContent = d.label;
+  $('#hudProgress').textContent = (c.idx + 1) + ' / 10';
+  $('#hudScore').textContent = state.score;
+  $('#hudBar').style.width = (c.idx / 10 * 100) + '%';
+  $('#qType').textContent = q.type === 'poem' ? '古 诗 填 空' : '看 释 义 猜 成 语';
+  $('#qTag').textContent = '第 ' + (c.idx + 1) + ' 题 · ' + d.label;
+
+  if(q.type === 'poem'){
+    $('#qText').textContent = q.ask;
+    var po = $('#qPoem');
+    po.innerHTML = q.lines;
+    po.classList.remove('hidden');
+  } else {
+    $('#qText').textContent = q.q;
+    var po2 = $('#qPoem');
+    po2.innerHTML = '';
+    po2.classList.add('hidden');
+  }
+  var hintEl = $('#qHint');
+  hintEl.textContent = '';
+  hintEl.className = 'qhint hidden';
+  c.hintUsed = false;
+  c.wrong = 0;
+  c.solved = false;
+
+  var fb = $('#feedback');
+  fb.textContent = ''; fb.className = 'fb';
+  var inp = $('#answerInput');
+  inp.value = ''; inp.disabled = false;
+  $('#btnSubmit').classList.remove('hidden');
+  $('#btnEgg').classList.add('hidden');
+  $('#btnNextWrong').classList.add('hidden');
+  setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 60);
+}
+
+var MAX_TRIES = 4;   /* 同一题最多 4 次作答机会，第 4 次仍错才揭晓答案 */
+
+function submitAnswer(){
+  if(state.submitted || !state.cur) return;
+  var c = state.cur;
+  var q = c.qs[c.idx];
+  var inp = $('#answerInput');
+  var val = norm(inp.value);
+  if(!val){
+    inp.classList.remove('shake');
+    void inp.offsetWidth;
+    inp.classList.add('shake');
+    inp.focus();
+    return;
+  }
+
+  var fb = $('#feedback');
+  var d = DIFF_MAP[c.key];
+  var ok = q.keys.indexOf(val) >= 0;
+
+  /* ---------- 答对：加分 + 一次砸蛋机会 ---------- */
+  if(ok){
+    state.submitted = true;
+    c.solved = true;
+    inp.disabled = true;
+    $('#btnSubmit').classList.add('hidden');
+    $('#btnNextWrong').classList.add('hidden');
+
+    c.correct++;
+    c.score += d.per;
+    state.score += d.per;
+    fb.className = 'fb ok';
+    fb.innerHTML = '✓ 回答正确，+' + d.per + ' 分' +
+      (c.wrong > 0 ? '<span class="tries">在第 ' + (c.wrong + 1) + ' 次尝试中答对，获得 1 次砸金蛋机会</span>' : '');
+    sfx.correct();
+    $('#hudScore').textContent = state.score;
+
+    var eggBtn = $('#btnEgg');
+    eggBtn.classList.remove('hidden');
+    eggBtn.textContent = '砸金蛋 ×1（第 ' + (state.eggUsed + 1) + ' / 50 个）';
+    return;
+  }
+
+  /* ---------- 答错 ---------- */
+  c.wrong = (c.wrong || 0) + 1;
+  sfx.wrong();
+  $('#hudScore').textContent = state.score;
+
+  if(c.wrong < MAX_TRIES){
+    /* 第 1~3 次答错：只给提示与鼓励，不揭晓答案，继续作答 */
+    state.submitted = false;
+    inp.disabled = false;
+    $('#btnSubmit').classList.remove('hidden');
+    $('#btnEgg').classList.add('hidden');
+    $('#btnNextWrong').classList.add('hidden');
+
+    fb.className = 'fb warn';
+    fb.innerHTML = '✗ 这次不对，先不着急 —— 你还有 ' + (MAX_TRIES - c.wrong) + ' 次机会' +
+      '<span class="tries">第 ' + c.wrong + ' / ' + MAX_TRIES + ' 次作答 · 答对即可获得 1 次砸金蛋</span>';
+    hintByAttempt(q, c.wrong);
+    try{ inp.focus(); inp.select(); }catch(e){}
+    return;
+  }
+
+  /* ---------- 第 4 次仍答错：揭晓答案，本题不提供砸金蛋，直接进入下一题 ---------- */
+  state.submitted = true;
+  inp.disabled = true;
+  $('#btnSubmit').classList.add('hidden');
+  $('#btnEgg').classList.add('hidden');
+
+  fb.className = 'fb no';
+  fb.innerHTML = '✗ 4 次机会已用完，正确答案：<b>' + q.a[0] + '</b>' +
+    (q.a.length > 1 ? '（也可写：' + q.a.slice(1).join('、') + '）' : '') +
+    '<span class="tries">本题不计分，也不能砸金蛋，进入下一题继续加油</span>';
+  $('#qHint').className = 'qhint hidden';
+  $('#qHint').textContent = '';
+
+  var nw = $('#btnNextWrong');
+  nw.classList.remove('hidden');
+  nw.textContent = (c.idx + 1 >= c.qs.length) ? '查看本难度成绩' : '进入下一题（第 ' + (c.idx + 2) + ' / 10 题）';
+}
+
+/* 按作答次数分级提示：前 3 次只给线索，绝不显示完整答案 */
+function hintByAttempt(q, n){
+  var el = $('#qHint');
+  var ans = (q && q.a && q.a[0]) ? String(q.a[0]) : '';
+  var len = ans.length;
+  var raw = maskAnswer((q && (q.h || q.hint)) || '', ans);
+  var txt;
+
+  if(n <= 1){
+    txt = raw ? ('提示：' + raw) : '提示：再读一遍题面，抓住关键词。';
+  } else if(n === 2){
+    var shape = (q && q.type === 'poem')
+      ? (len === 1 ? '这一空只需要填 1 个字' : '这一空要填 ' + len + ' 个字')
+      : '答案共 ' + len + ' 个字';
+    txt = '提示：' + (raw ? raw + '；' : '') + shape + '。';
+  } else {
+    if(len <= 1){
+      txt = '最后提示：' + (raw ? raw + '；' : '') + '就填这 1 个字，再试一次。';
+    } else {
+      txt = '最后提示：首字是「' + ans.charAt(0) + '」，共 ' + len + ' 个字，只差一点点。';
+    }
+  }
+  el.textContent = txt;
+  el.className = 'qhint reveal';
+}
+
+/* 答案只有一个字时，把提示原文里的这个字遮成“○”，避免变相给出答案 */
+function maskAnswer(txt, ans){
+  if(!txt || ans.length > 1) return txt;
+  return txt.split('').map(function(ch){ return ch === ans ? '○' : ch; }).join('');
+}
+
+/* ==================== 砸蛋（Canvas 自绘） ==================== */
+var cvs = $('#eggCanvas');
+var ctx = cvs.getContext('2d');
+var W = 520, H = 300;
+
+var HAMMER_CYCLE = 0.46;
+var IMPACT_AT = 0.15;
+
+var eggState = {
+  active:false, ready:false, prizeShown:false,
+  hits:0, crackLevel:0, cracked:false, split:-1,
+  hitT:-1, impactDone:false, shake:0, hitStamp:0,
+  hammerFade:1,
+  particles:[], waves:[], prize:'empty'
+};
+
+function fitCanvas(){
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var rect = cvs.getBoundingClientRect();
+  W = Math.max(240, rect.width || 520);
+  H = rect.height || 300;
+  cvs.width = Math.round(W * dpr);
+  cvs.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function eggMetrics(){
+  var ew = Math.min(W * 0.36, 150);
+  var eh = ew * 1.32;
+  var cx = W / 2;
+  var cy = H * 0.55;
+  return {cx:cx, cy:cy, ew:ew, eh:eh};
+}
+
+function roundRect(c, x, y, w, h, r){
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+
+function eggPath(c, cx, cy, w, h){
+  var rx = w / 2, ry = h / 2;
+  c.beginPath();
+  c.moveTo(cx, cy - ry);
+  c.bezierCurveTo(cx + rx * 0.60, cy - ry * 0.94, cx + rx * 1.02, cy - ry * 0.12, cx + rx * 0.98, cy + ry * 0.30);
+  c.bezierCurveTo(cx + rx * 0.94, cy + ry * 0.80, cx + rx * 0.54, cy + ry, cx, cy + ry);
+  c.bezierCurveTo(cx - rx * 0.54, cy + ry, cx - rx * 0.94, cy + ry * 0.80, cx - rx * 0.98, cy + ry * 0.30);
+  c.bezierCurveTo(cx - rx * 1.02, cy - ry * 0.12, cx - rx * 0.60, cy - ry * 0.94, cx, cy - ry);
+  c.closePath();
+}
+
+function drawBase(cx, cy, ew){
+  var g = ctx.createRadialGradient(cx, cy, 4, cx, cy, ew * 2.1);
+  g.addColorStop(0, 'rgba(255,200,80,0.22)');
+  g.addColorStop(0.55, 'rgba(255,160,40,0.07)');
+  g.addColorStop(1, 'rgba(255,160,40,0)');
+  ctx.save();
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, ew * 2.1, ew * 2.1, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawGroundShadow(cx, cy, w, h){
+  var ry = h / 2;
+  ctx.save();
+  var sg = ctx.createRadialGradient(cx, cy + ry * 1.03, 1, cx, cy + ry * 1.03, w * 0.5);
+  sg.addColorStop(0, 'rgba(0,0,0,0.55)');
+  sg.addColorStop(0.6, 'rgba(0,0,0,0.22)');
+  sg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = sg;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + ry * 1.03, w * 0.5, h * 0.062, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/* ==================== 素材图片（48x48 PNG，透明底） ==================== */
+var ASSET = {
+  egg:    'assets/egg.png',
+  crack1: 'assets/egg_crack1.png',
+  crack2: 'assets/egg_crack2.png',
+  top:    'assets/shell_top.png',
+  bottom: 'assets/shell_bottom.png',
+  hammer: 'assets/hammer.png',
+  spark:  'assets/spark.png'
+};
+var IMG = {};
+Object.keys(ASSET).forEach(function(k){
+  var im = new Image();
+  im.src = ASSET[k];
+  IMG[k] = im;
+});
+
+/* 素材内蛋形占 48x48 画布的比例，用于把蛋形精确映射到 ew*eh */
+var EGG_W_RATIO = 0.76;
+var EGG_H_RATIO = 0.995;
+
+function imgReady(im){
+  return !!(im && im.complete && im.naturalWidth);
+}
+
+/* 把 48x48 素材里的蛋形按 w*h 绘制到 cx,cy */
+function drawEggSprite(key, cx, cy, w, h){
+  var im = IMG[key];
+  if(!imgReady(im)) return false;
+  var dw = w / EGG_W_RATIO;
+  var dh = h / EGG_H_RATIO;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(im, cx - dw / 2, cy - dh / 2, dw, dh);
+  return true;
+}
+
+/* 素材尚未加载完时的兜底：纯矢量蛋形 */
+function drawEggFallback(cx, cy, w, h){
+  var rx = w / 2, ry = h / 2;
+  var g = ctx.createLinearGradient(cx - rx, cy - ry, cx + rx * 0.85, cy + ry);
+  g.addColorStop(0, '#fff9d8');
+  g.addColorStop(0.26, '#ffdf7d');
+  g.addColorStop(0.55, '#f2b52e');
+  g.addColorStop(0.82, '#b87a0c');
+  g.addColorStop(1, '#7a4d04');
+  eggPath(ctx, cx, cy, w, h);
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(120,70,0,0.55)';
+  ctx.stroke();
+}
+
+function drawEggBody(cx, cy, w, h){
+  if(drawEggSprite('egg', cx, cy, w, h)) return;
+  drawEggFallback(cx, cy, w, h);
+}
+
+/* 碎壳：直接用 shell_top / shell_bottom 素材，裂面已烘焙在素材中心线上 */
+function drawEggHalf(cx, cy, w, h, top, split){
+  ctx.save();
+  var dy = top ? -split * 58 : split * 26;
+  var ang = top ? -split * 0.30 : split * 0.20;
+  ctx.translate(cx, cy + dy);
+  ctx.rotate(ang);
+  ctx.translate(-cx, -cy);
+  if(!drawEggSprite(top ? 'top' : 'bottom', cx, cy, w, h)){
+    ctx.beginPath();
+    if(top) ctx.rect(cx - w, cy - h, w * 2, h);
+    else ctx.rect(cx - w, cy, w * 2, h);
+    ctx.clip();
+    drawEggFallback(cx, cy, w, h);
+  }
+  ctx.restore();
+}
+
+function drawHammer(){
+  var m = eggMetrics();
+  var pivot = {x: m.cx + m.ew * 0.87, y: m.cy - m.eh * 0.76};
+  var R = m.eh * 0.71;
+  var ang = 0.02;
+  if(eggState.hitT >= 0){
+    var t = eggState.hitT;
+    if(t < IMPACT_AT){
+      var p = t / IMPACT_AT;
+      ang = 0.02 + (1.05 - 0.02) * (p * p);
+    } else {
+      var p2 = (t - IMPACT_AT) / (HAMMER_CYCLE - IMPACT_AT);
+      var e = 1 - (1 - p2) * (1 - p2);
+      ang = 1.05 + (0.02 - 1.05) * e;
+    }
+  }
+  ctx.save();
+  ctx.translate(pivot.x, pivot.y);
+  ctx.rotate(ang);
+
+  var im = IMG.hammer;
+  if(imgReady(im)){
+    var dw = m.ew * 0.52;
+    var dh = R * 1.02;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    // 素材里柄顶端在 y = 0.03*边长 处，对齐到旋转中心
+    ctx.drawImage(im, -dw / 2, -dh * 0.03, dw, dh);
+  } else {
+    var bg = ctx.createLinearGradient(-6, 0, 6, 0);
+    bg.addColorStop(0, '#7d4f22');
+    bg.addColorStop(0.45, '#c98b4b');
+    bg.addColorStop(1, '#6d4319');
+    ctx.fillStyle = bg;
+    roundRect(ctx, -5, 0, 10, R - 26, 5);
+    ctx.fill();
+    var hx = -30, hy = R - 44;
+    var hg = ctx.createLinearGradient(hx, hy, hx + 60, hy + 36);
+    hg.addColorStop(0, '#eef3f9');
+    hg.addColorStop(0.45, '#b9c4d0');
+    hg.addColorStop(1, '#79838f');
+    ctx.fillStyle = hg;
+    roundRect(ctx, hx, hy, 60, 36, 8);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function spawnParticles(n, x, y){
+  for(var i=0;i<n;i++){
+    var a = Math.random() * Math.PI * 2;
+    var sp = 90 + Math.random() * 260;
+    eggState.particles.push({
+      x: x, y: y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp - 120,
+      size: 3 + Math.random() * 6,
+      rot: Math.random() * Math.PI,
+      vr: (Math.random() - 0.5) * 12,
+      life: 0.7 + Math.random() * 0.7,
+      max: 1.4,
+      hue: 40 + Math.random() * 14
+    });
+  }
+}
+
+function impactPoint(){
+  var m = eggMetrics();
+  return {x: m.cx + m.ew * 0.06, y: m.cy - m.eh * 0.50};
+}
+
+function doImpact(){
+  var pt = impactPoint();
+  eggState.hits++;
+  eggState.shake = 1;
+  eggState.waves.push({x: pt.x, y: pt.y, r: 8, sp: 430, alpha: 1});
+  spawnParticles(eggState.hits >= 3 ? 22 : 12, pt.x, pt.y);
+  sfx.hammer();
+  sfx.crack();
+
+  if(eggState.hits < 3){
+    eggState.crackLevel = eggState.hits;
+  } else {
+    var self = eggState;
+    setTimeout(function(){
+      if(!self.active) return;
+      self.cracked = true;
+      self.split = 0;
+      spawnParticles(26, pt.x, pt.y);
+    }, 60);
+    setTimeout(function(){
+      if(!self.active) return;
+      revealPrize();
+    }, 640);
+  }
+}
+
+function hitEgg(){
+  var E = eggState;
+  if(!E.active || !E.ready || E.cracked || E.prizeShown) return;
+  if(E.hitT >= 0){
+    // 兜底：若挥锤动画长时间未推进（页面切到后台、rAF 被浏览器节流），允许重新起锤，
+    // 否则 hitT 会卡在 0 附近，蛋再也敲不动。
+    if(E.hitStamp && (performance.now() - E.hitStamp) > 700){
+      E.hitT = -1;
+      E.impactDone = false;
+    } else {
+      return;
+    }
+  }
+  E.hitT = 0;
+  E.impactDone = false;
+  E.hitStamp = performance.now();
+}
+
+function updateEgg(dt){
+  var E = eggState;
+  if(E.hitT >= 0){
+    E.hitT += dt;
+    if(!E.impactDone && E.hitT >= IMPACT_AT){
+      E.impactDone = true;
+      doImpact();
+    }
+    if(E.hitT >= HAMMER_CYCLE){
+      E.hitT = -1;
+      E.impactDone = false;
+    }
+  }
+  if(E.shake > 0) E.shake = Math.max(0, E.shake - dt * 3.0);
+
+  var i, p;
+  for(i=E.particles.length-1;i>=0;i--){
+    p = E.particles[i];
+    p.vy += 980 * dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.rot += p.vr * dt;
+    p.life -= dt;
+    if(p.life <= 0) E.particles.splice(i,1);
+  }
+  for(i=E.waves.length-1;i>=0;i--){
+    var wv = E.waves[i];
+    wv.r += wv.sp * dt;
+    wv.alpha -= dt * 2.4;
+    if(wv.alpha <= 0) E.waves.splice(i,1);
+  }
+  // 碎块分离至极限后停住，保持碎壳留在画面内（不再无限飞出画布）
+  if(E.split >= 0 && E.split < 1) E.split = Math.min(1, E.split + dt * 1.8);
+  // 蛋壳碎开后锤子淡出，避免碎蛋旁边一直挂着一把锤子
+  if(E.cracked && E.hammerFade > 0) E.hammerFade = Math.max(0, E.hammerFade - dt * 2.4);
+}
+
+function renderEgg(){
+  ctx.clearRect(0, 0, W, H);
+  var m = eggMetrics();
+
+  drawBase(m.cx, m.cy, m.ew);
+
+  // 冲击波
+  for(var i=0;i<eggState.waves.length;i++){
+    var wv = eggState.waves[i];
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, wv.alpha) * 0.8;
+    ctx.strokeStyle = '#ffe9a8';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(wv.x, wv.y, wv.r, wv.r * 0.55, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 地面阴影统一在此绘制：蛋壳碎开后阴影不再消失，画面不会突然“闪掉”一块
+  drawGroundShadow(m.cx, m.cy, m.ew, m.eh);
+
+  // 蛋体
+  if(!eggState.cracked){
+    ctx.save();
+    if(eggState.shake > 0){
+      var sx = Math.sin(eggState.shake * 48) * eggState.shake * 6;
+      var sy = Math.cos(eggState.shake * 42) * eggState.shake * 2;
+      ctx.translate(sx, sy);
+    }
+    var eggKey = eggState.crackLevel >= 2 ? 'crack2' : (eggState.crackLevel >= 1 ? 'crack1' : 'egg');
+    drawEggSprite(eggKey, m.cx, m.cy, m.ew, m.eh);
+    ctx.restore();
+  } else {
+    drawEggHalf(m.cx, m.cy, m.ew, m.eh, true, eggState.split);
+    drawEggHalf(m.cx, m.cy, m.ew, m.eh, false, eggState.split);
+  }
+
+  // 粒子
+  for(var j=0;j<eggState.particles.length;j++){
+    var p = eggState.particles[j];
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.6));
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot);
+    if(imgReady(IMG.spark)){
+      var ss = p.size * 2.2;
+      ctx.drawImage(IMG.spark, -ss/2, -ss/2, ss, ss);
+    } else {
+      ctx.fillStyle = 'hsl(' + p.hue + ',95%,62%)';
+      ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size * 0.72);
+    }
+    ctx.restore();
+  }
+
+  // 锤子（碎开后淡出，不再一直压在碎壳旁）
+  if(eggState.hammerFade > 0.01){
+    ctx.save();
+    ctx.globalAlpha = eggState.hammerFade;
+    drawHammer();
+    ctx.restore();
+  }
+}
+
+var rafId = null, lastT = 0;
+function loop(t){
+  var dt = Math.min((t - lastT) / 1000, 0.05);
+  lastT = t;
+  updateEgg(dt);
+  renderEgg();
+  rafId = requestAnimationFrame(loop);
+}
+function startLoop(){
+  if(rafId) return;
+  lastT = performance.now();
+  rafId = requestAnimationFrame(loop);
+}
+function stopLoop(){
+  if(rafId) cancelAnimationFrame(rafId);
+  rafId = null;
+}
+
+/* ==================== 砸蛋流程 ==================== */
+function openEgg(){
+  /* 只有本题答对（solved）才拥有砸蛋资格；错满 4 次不提供 */
+  if(!state.cur || state.cur.eggOpened || !state.cur.solved) return;
+  state.cur.eggOpened = true;
+  var prize = state.pool[state.eggUsed] || 'empty';
+  state.eggUsed++;
+
+  eggState.prize = prize;
+  eggState.active = true;
+  eggState.ready = true;
+  eggState.prizeShown = false;
+  eggState.hits = 0;
+  eggState.crackLevel = 0;
+  eggState.cracked = false;
+  eggState.split = -1;
+  eggState.hitT = -1;
+  eggState.impactDone = false;
+  eggState.shake = 0;
+  eggState.hitStamp = 0;
+  eggState.hammerFade = 1;
+  eggState.particles = [];
+  eggState.waves = [];
+
+  $('#prizeCard').classList.add('hidden');
+  $('#btnNextQ').classList.add('hidden');
+  $('#eggTitle').textContent = '第 ' + state.eggUsed + ' 个金蛋 · 共 50 个';
+  $('#eggTip').textContent = '点击金蛋 或 按空格键，共敲 3 下';
+  $('#eggOverlay').classList.add('show');
+
+  requestAnimationFrame(function(){
+    fitCanvas();
+    startLoop();
+  });
+}
+
+function revealPrize(){
+  var E = eggState;
+  if(!E.active) return;
+  E.prizeShown = true;
+  E.ready = false;
+  var key = E.prize;
+  var info = PRIZE_INFO[key];
+
+  state.bag[key] = (state.bag[key] || 0) + 1;
+
+  if(key === 'jackpot'){ sfx.jackpot(); }
+  else if(key === 'empty'){ sfx.empty(); }
+  else { sfx.reward(); }
+
+  var card = $('#prizeCard');
+  card.innerHTML =
+    '<div class="prize-icon"><img src="' + ICON_SRC[key] + '" alt="' + info.name + '" width="76" height="76" draggable="false"></div>' +
+    '<div class="prize-name" style="color:' + info.color + '">' + info.name + '</div>' +
+    '<div class="prize-desc">' + info.desc + '</div>';
+  card.classList.remove('hidden');
+
+  var btn = $('#btnNextQ');
+  btn.textContent = state.cur.idx >= 9 ? '查看本难度成绩' : '继续下一题';
+  btn.classList.remove('hidden');
+  $('#eggTip').textContent = '奖品已揭晓，可继续下一题';
+}
+
+function nextAfterEgg(){
+  if(!eggState.prizeShown) return;
+  eggState.active = false;
+  eggState.ready = false;
+  eggState.prizeShown = false;
+  stopLoop();
+  $('#eggOverlay').classList.remove('show');
+  gotoNextQuestion();
+}
+
+/* 不经过砸蛋，直接进入下一题（错满 4 次时使用） */
+function nextQuestionOnly(){
+  var c = state.cur;
+  if(!c) return;
+  if(c.wrong < MAX_TRIES) return;   /* 未用完 4 次机会不允许跳过 */
+  gotoNextQuestion();
+}
+
+function gotoNextQuestion(){
+  var c = state.cur;
+  if(!c) return;
+  c.idx++;
+  if(c.idx >= c.qs.length){ finishDiff(); }
+  else { showQuestion(); }
+}
+
+function finishDiff(){
+  var c = state.cur;
+  var d = DIFF_MAP[c.key];
+  state.diffs[c.key] = {done:true, score:c.score, correct:c.correct};
+  state.cur = null;
+
+  if(doneCount() >= 5){ renderFinal(); showScreen('screen-final'); return; }
+
+  renderMenu();
+  showScreen('screen-menu');
+  toast(d.label + ' 难度完成：答对 ' + c.correct + '/10，获得 ' + c.score + ' 分');
+}
+
+/* ==================== 结算 ==================== */
+function renderFinal(){
+  var totalCorrect = 0;
+  var score = 0;
+  DIFFS.forEach(function(d){
+    totalCorrect += state.diffs[d.key].correct;
+    score += state.diffs[d.key].score;
+  });
+  var rate = Math.round(totalCorrect / 50 * 100);
+
+  var comment;
+  if(rate >= 92) comment = '文曲星下凡，成语典故信手拈来！';
+  else if(rate >= 78) comment = '才思敏捷，功底相当扎实。';
+  else if(rate >= 60) comment = '渐入佳境，再多读几本古书更好。';
+  else if(rate >= 40) comment = '还需努力，成语与名句多背一背。';
+  else comment = '从头再来，坚持练习必有长进。';
+
+  var rows = DIFFS.map(function(d){
+    var st = state.diffs[d.key];
+    var pct = st.correct / 10 * 100;
+    return '<div class="drow">' +
+      '<span class="dr-name">' + d.label + '</span>' +
+      '<span class="dr-bar"><i style="width:' + pct + '%;background:linear-gradient(90deg,' + d.color + ',#ff9a3c)"></i></span>' +
+      '<span class="dr-num">' + st.correct + '/10 · ' + st.score + '分</span>' +
+    '</div>';
+  }).join('');
+
+  $('#screen-final').innerHTML =
+    '<div class="final-wrap">' +
+      '<h2 class="final-title">通 关 结 算</h2>' +
+      '<div class="final-sub">' + comment + '</div>' +
+      '<div class="final-cards">' +
+        '<div class="fcell"><span>总 积 分</span><b>' + score + '</b></div>' +
+        '<div class="fcell"><span>正 确 率</span><b>' + rate + '<small>%</small></b></div>' +
+        '<div class="fcell"><span>答 对 题 数</span><b>' + totalCorrect + '<small>/50</small></b></div>' +
+        '<div class="fcell"><span>砸 蛋 次 数</span><b>' + state.eggUsed + '</b></div>' +
+      '</div>' +
+      '<div class="diff-rows">' + rows + '</div>' +
+      '<button class="btn gold" id="btnAgain" style="margin-top:10px;padding:13px 40px">再 来 一 局</button>' +
+    '</div>';
+
+  document.getElementById('btnAgain').addEventListener('click', function(){
+    resetGame();
+  });
+}
+
+function resetGame(){
+  state.bag = {empty:0, candy:0, exam:0, pop:0, shard:0, jackpot:0};
+  state.score = 0;
+  state.pool = buildPool();
+  state.eggUsed = 0;
+  state.cur = null;
+  state.submitted = false;
+  DIFFS.forEach(function(d){ state.diffs[d.key] = {done:false, score:0, correct:0}; });
+  renderMenu();
+  showScreen('screen-menu');
+  toast('新的一局开始，50 个金蛋已重新分配');
+}
+
+/* ==================== 事件绑定 ==================== */
+$('#btnSubmit').addEventListener('click', function(){ submitAnswer(); });
+$('#btnEgg').addEventListener('click', function(){ sfx.click(); openEgg(); });
+$('#btnNextQ').addEventListener('click', function(){ sfx.click(); nextAfterEgg(); });
+$('#btnNextWrong').addEventListener('click', function(){ sfx.click(); nextQuestionOnly(); });
+cvs.addEventListener('click', function(){ hitEgg(); });
+$('#answerInput').addEventListener('input', function(){ actx(); });
+
+window.addEventListener('resize', function(){
+  if($('#eggOverlay').classList.contains('show')) fitCanvas();
+});
+
+document.addEventListener('keydown', function(e){
+  var eggOpen = $('#eggOverlay').classList.contains('show');
+
+  if(eggOpen){
+    if(e.key === ' ' || e.key === 'Spacebar'){
+      e.preventDefault();
+      if(eggState.prizeShown) nextAfterEgg(); else hitEgg();
+      return;
+    }
+    if(e.key === 'Enter' && !e.isComposing){
+      e.preventDefault();
+      if(eggState.prizeShown) nextAfterEgg(); else hitEgg();
+      return;
+    }
+    return;
+  }
+
+  if(!$('#screen-game').classList.contains('active') || !state.cur) return;
+
+  if((e.key === 'Enter' || e.key === 'NumpadEnter') && !e.isComposing){
+    e.preventDefault();
+    if(!state.submitted){ submitAnswer(); }
+    else if(state.cur && state.cur.wrong >= MAX_TRIES && !state.cur.solved){ nextQuestionOnly(); }
+    else if(state.cur && state.cur.solved && !state.cur.eggOpened){ openEgg(); }
+  }
+});
+
+/* ==================== 磁吸光标 ==================== */
+(function magneticCursor(){
+  var el = document.getElementById('pointer');
+  if(!el || !window.matchMedia) return;
+  if(window.matchMedia('(hover: none)').matches) return;
+  var tx = -100, ty = -100, cx = -100, cy = -100, on = false;
+  document.addEventListener('mousemove', function(e){
+    tx = e.clientX; ty = e.clientY;
+    if(!on){ on = true; cx = tx; cy = ty; el.classList.add('on'); }
+    var t = e.target;
+    var hot = false;
+    if(t && t.closest){
+      try { hot = !!t.closest('button,.diff-card,input,#eggCanvas,.prize-card,.diff-card'); } catch(err){ hot = false; }
+    }
+    el.classList.toggle('hot', hot);
+  }, {passive:true});
+  document.addEventListener('mouseleave', function(){ el.classList.remove('on'); on = false; });
+  (function tick(){
+    cx += (tx - cx) * 0.22;
+    cy += (ty - cy) * 0.22;
+    el.style.left = (cx - 22) + 'px';
+    el.style.top = (cy - 22) + 'px';
+    requestAnimationFrame(tick);
+  })();
+})();
+
+/* ==================== 启动 ==================== */
+renderMenu();
+showScreen('screen-menu');
+try { fitCanvas(); } catch(err){}
+
+})();
+</script>
+</body>
+</html>

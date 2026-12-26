@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>BOSS 战 · 黑屋</title>
+<link rel="stylesheet" href="../style.css">
+<script>window.__SCENE__ = 'blackroom';</script>
+<!-- X2#14：补 favicon（内联 SVG data URI），消除 /favicon.ico 404 -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23111111'/%3E%3Crect x='5' y='5' width='6' height='6' fill='%23ffffff'/%3E%3C/svg%3E">
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<div id="victoryMsg" class="overlay-msg">
+    <div class="ov-title win">胜 利</div>
+    <div class="ov-sub" id="victorySub"></div>
+</div>
+<div id="gameOverMsg" class="overlay-msg">
+    <div class="ov-title lose">你 倒 下 了</div>
+    <div class="ov-sub" id="gameOverSub"></div>
+</div>
+<div class="ov-btn-row">
+    <button id="returnBtn" class="ov-btn">返回</button>
+    <button id="nextBtn" class="ov-btn primary">继续</button>
+</div>
+
+<script src="../../js/toast.js"></script>
+<script src="../../js/touch-common.js"></script>
+<script src="../js/settings.js"></script>
+<script src="../js/touch.js"></script>
+<script src="../js/terrain.js"></script>
+<script src="../js/config.js"></script>
+<script src="../js/iso.js"></script>
+<script src="../js/assets.js"></script>
+<script src="../js/bgm.js"></script>
+<script src="../js/boss-ai.js"></script>
+<script src="../js/combat.js"></script>
+<script src="../js/summon.js"></script>
+<script src="../js/render.js"></script>
+<script src="../js/battle.js"></script>
+</body>
+</html>
