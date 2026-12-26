@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOSS 战 · 入口</title>
+<script>
+(function () {
+    var q = new URLSearchParams(window.location.search);
+    var s = String(q.get('scene') || 'blackroom').toLowerCase();
+    /* X2#13：目录名是 "black room"（含空格）。旧写法手写 'black%20 room' 的硬编码 %20，
+       与工程其它引用（href="Black room/..." 由浏览器自动编码）风格不统一，
+       一旦目录改名或大小写变动就会出现“一个能进、一个 404”。
+       这里统一写原始目录名，交给 encodeURI 处理；encodeURI 不编码 % ? = &，
+       所以 search 里已有的编码参数不会被二次编码。 */
+    var dir = s === 'prison' ? 'prison/' : 'black room/';
+    window.location.replace(encodeURI(dir + 'index.html' + window.location.search));
+})();
+</script>
+<!-- X2#14：补 favicon（内联 SVG data URI），消除 /favicon.ico 404 -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23111111'/%3E%3Crect x='5' y='5' width='6' height='6' fill='%23ffffff'/%3E%3C/svg%3E">
+</head>
+<body>
+<p>正在进入 BOSS 战…</p>
+</body>
+</html>

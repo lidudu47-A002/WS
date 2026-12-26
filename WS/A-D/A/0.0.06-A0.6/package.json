@@ -1,0 +1,12 @@
+{
+    "name": "white-square",
+    "private": true,
+    "description": "white square —— 纯前端 Canvas 2D 游戏工程；本文件只声明校验与打包脚本，不引入任何构建步骤",
+    "scripts": {
+        "check:syntax": "node tools/check-syntax.js",
+        "check:assets": "node tools/check-assets.js",
+        "check:deps": "node tools/check-deps.js",
+        "check": "npm run check:syntax && npm run check:assets && npm run check:deps",
+        "pack": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/pack-release.ps1"
+    }
+}

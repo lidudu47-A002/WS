@@ -1,0 +1,203 @@
+/* =====================================================================
+ * tutorial-touch.css —— 教程页 / 新手关 的触屏增量样式
+ *
+ * 全部规则都以 html.ws-touch 为前缀（该 class 只在触屏设备由
+ * tutorial-touch.js / newbie-touch.js 添加），桌面键鼠下一条也不会命中，
+ * 保证桌面端视觉与手感零变化。
+ * ===================================================================== */
+
+html.ws-touch body {
+    overscroll-behavior: none;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------------- 教程页 ---------------- */
+html.ws-touch .tutorial-shell {
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
+    padding-right: calc(env(safe-area-inset-right, 0px) + 12px);
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+    padding-left: calc(env(safe-area-inset-left, 0px) + 12px);
+    box-sizing: border-box;
+}
+
+html.ws-touch .stage canvas,
+html.ws-touch #demoCanvas {
+    max-width: 100%;
+    height: auto;
+}
+
+html.ws-touch .tutorial-main {
+    max-width: 100%;
+}
+
+html.ws-touch .nav-btn {
+    min-height: 46px;
+    min-width: 104px;
+    font-size: 16px;
+    touch-action: manipulation;
+}
+
+html.ws-touch .skip-btn,
+html.ws-touch .back-home {
+    min-height: 40px;
+    padding: 8px 14px;
+    display: inline-flex;
+    align-items: center;
+    touch-action: manipulation;
+}
+
+/* 步骤圆点：放大到可点尺寸 */
+html.ws-touch .dots > * {
+    min-width: 14px;
+    min-height: 14px;
+    box-sizing: content-box;
+    padding: 5px;
+    touch-action: manipulation;
+}
+
+/* 提示行：触屏下改为常显的滑动说明 */
+html.ws-touch .touch-hint {
+    display: block !important;
+    font-size: 13px;
+    opacity: 0.85;
+    line-height: 1.6;
+}
+
+/* 键位 → 触屏映射说明条 */
+html.ws-touch .touch-key-map {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0 2px;
+}
+
+html.ws-touch .tk-pair {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(120, 170, 255, 0.12);
+    border: 1px solid rgba(140, 190, 255, 0.28);
+    font-size: 12px;
+    line-height: 1.4;
+    color: #b9d2f5;
+}
+
+html.ws-touch .tk-pair b {
+    color: #eaf3ff;
+    font-weight: 600;
+}
+
+html.ws-touch .tk-pair em {
+    font-style: normal;
+    color: #8fb6ea;
+}
+
+/* keycap 轻点反馈 */
+html.ws-touch .keycap {
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+html.ws-touch .keycap.tk-hit {
+    transform: translateY(-2px) scale(1.06);
+    box-shadow: 0 0 0 2px rgba(120, 200, 255, 0.6);
+}
+
+/* 窄屏：收紧留白，隐藏纯装饰文案 */
+@media (max-width: 560px) {
+    html.ws-touch .tutorial-foot {
+        display: none;
+    }
+    html.ws-touch .tutorial-main {
+        padding-left: 0;
+        padding-right: 0;
+    }
+    html.ws-touch .stage {
+        width: 100%;
+    }
+    html.ws-touch .step-title {
+        font-size: 20px;
+    }
+}
+
+/* 横屏矮屏：压缩纵向留白，保证正文与按钮同屏 */
+@media (orientation: landscape) and (max-height: 480px) {
+    html.ws-touch .tutorial-shell {
+        padding-top: calc(env(safe-area-inset-top, 0px) + 4px);
+        padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 4px);
+    }
+    html.ws-touch .brand-sub,
+    html.ws-touch .tutorial-foot {
+        display: none;
+    }
+    html.ws-touch .stage {
+        max-height: 38vh;
+    }
+    html.ws-touch .stage canvas,
+    html.ws-touch #demoCanvas {
+        max-height: 38vh;
+        width: auto;
+    }
+}
+
+/* ---------------- 新手关 ---------------- */
+html.ws-touch #game {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    touch-action: none;
+}
+
+html.ws-touch .nb-hud {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
+    padding-left: calc(env(safe-area-inset-left, 0px) + 10px);
+    padding-right: calc(env(safe-area-inset-right, 0px) + 10px);
+    box-sizing: border-box;
+}
+
+html.ws-touch .exit-btn {
+    min-height: 40px;
+    padding: 8px 14px;
+    touch-action: manipulation;
+}
+
+html.ws-touch .nb-btn {
+    min-height: 46px;
+    touch-action: manipulation;
+}
+
+/* 触屏下键位条与虚拟摇杆/按键重叠，隐藏（操作说明由按钮自身标签承担） */
+html.ws-touch .nb-keys {
+    display: none !important;
+}
+
+html.ws-touch .nb-win {
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+    box-sizing: border-box;
+}
+
+html.ws-touch .nb-win-card {
+    max-width: min(420px, 88vw);
+}
+
+/* 窄屏：目标提示不撑破 HUD */
+@media (max-width: 560px) {
+    html.ws-touch .goal-chip {
+        max-width: 42vw;
+        font-size: 11px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    html.ws-touch .level-tag {
+        max-width: 40vw;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}

@@ -1,0 +1,37 @@
+# ============================================================
+#  tools/pack-excludes.txt —— 发布包排除表（由 tools/pack-release.ps1 读取）
+#
+#  语法：
+#    · 以 # 开头的行与空行忽略
+#    · [dirs]     —— 目录名，任一上级路径段命中即整个文件不进包
+#    · [names]    —— 文件名全等匹配
+#    · [patterns] —— 文件名通配符（PowerShell -like 语义，如 __verify_*.html）
+#  新增一类开发资产时只改本文件，不必再动打包脚本。
+# ============================================================
+
+[dirs]
+tools
+_archive
+temp
+output
+.git
+.vscode
+.idea
+node_modules
+
+[names]
+README.md
+.gitignore
+.DS_Store
+Thumbs.db
+Desktop.ini
+pack-release.ps1
+pack-excludes.txt
+
+[patterns]
+__verify_*.html
+*_backup*
+*_bak*
+*_old*
+*.log
+*.zip
