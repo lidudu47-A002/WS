@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>人体食用指南 · 调查员档案</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#050907;--bg2:#070d0a;--panel:#0a1310;--panel2:#0c1713;--line:#173026;--line2:#1f4433;
+  --green:#7fe3a6;--green2:#3fbf7a;--dim:#5f8a72;--dim2:#41634f;--txt:#cfe9da;--amber:#e0b56a;--red:#e2795f;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--txt);line-height:1.9;font-size:15px;
+  font-family:"PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
+  background-image:radial-gradient(circle at 50% 0,rgba(63,191,122,.055),transparent 62%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;
+  background:repeating-linear-gradient(180deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px);opacity:.45}
+::selection{background:rgba(127,227,166,.22)}
+.mono{font-family:"Courier New",ui-monospace,monospace}
+
+.hud{position:sticky;top:0;z-index:20;background:rgba(5,9,7,.94);
+  border-bottom:1px solid var(--line2);backdrop-filter:blur(8px)}
+.hud-in{max-width:1080px;margin:0 auto;padding:11px 28px;display:flex;align-items:center;gap:26px;flex-wrap:wrap}
+.hid{display:flex;align-items:center;gap:11px;flex:0 0 auto}
+.badge{width:34px;height:34px;border:1px solid var(--green2);border-radius:7px;display:grid;place-items:center;
+  color:var(--green);font-family:"Courier New",monospace;font-size:12px;font-weight:700;
+  box-shadow:0 0 14px rgba(63,191,122,.18) inset}
+.hid b{display:block;font-size:13px;color:#e6f6ec;letter-spacing:.5px}
+.hid span{display:block;font-size:10px;color:var(--dim2);letter-spacing:1.5px;font-family:"Courier New",monospace}
+.mets{display:flex;gap:22px;flex:1;flex-wrap:wrap;justify-content:flex-end}
+.met{min-width:132px}
+.met .lb{font-size:9.5px;letter-spacing:1.8px;color:var(--dim2);font-family:"Courier New",monospace;
+  display:flex;justify-content:space-between;gap:8px}
+.met .lb i{font-style:normal;color:var(--green)}
+.met .tr{height:5px;background:#0f1d17;border-radius:99px;margin-top:5px;overflow:hidden}
+.met .tr b{display:block;height:100%;width:0;background:linear-gradient(90deg,#1f6b48,var(--green));
+  border-radius:99px;transition:width .5s ease}
+.met.ev .tr b{background:linear-gradient(90deg,#7a5c22,var(--amber))}
+#pgbar{height:2px;background:var(--line);position:relative}
+#pgbar i{display:block;height:100%;width:0;background:var(--green);box-shadow:0 0 10px var(--green2)}
+
+.wrap{max-width:1080px;margin:0 auto;padding:0 28px 100px;position:relative;z-index:2}
+.cover{padding:64px 0 40px;border-bottom:1px solid var(--line)}
+.casefile{font-family:"Courier New",monospace;font-size:10.5px;letter-spacing:3px;color:var(--green2);
+  display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.casefile em{font-style:normal;color:var(--dim2);border:1px solid var(--line2);padding:2px 8px;border-radius:3px}
+h1{font-size:clamp(34px,5.4vw,58px);line-height:1.1;letter-spacing:.06em;margin:16px 0 4px;
+  color:#eafaf0;text-shadow:0 0 28px rgba(63,191,122,.18)}
+h1 span{display:block;font-size:11px;letter-spacing:6px;color:var(--green2);margin-top:12px;
+  font-family:"Courier New",monospace;text-shadow:none}
+.brief{margin-top:20px;border-left:2px solid var(--green2);padding:2px 0 2px 16px;max-width:820px}
+.brief p{font-size:13.6px;color:#a9c6b5;line-height:1.95}
+.brief p+p{margin-top:8px}
+.brief p b{color:var(--green)}
+.deck{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:24px}
+.deck div{border:1px dashed var(--line2);border-radius:8px;padding:10px 12px;background:rgba(10,19,16,.6)}
+.deck .dk{font-family:"Courier New",monospace;font-size:9px;letter-spacing:1.6px;color:var(--dim2)}
+.deck .dv{font-size:13px;color:var(--green);margin-top:4px;letter-spacing:.5px}
+
+section.ch{padding-top:52px;scroll-margin-top:90px}
+.chhead{display:flex;align-items:flex-end;gap:16px;padding-bottom:14px;
+  border-bottom:1px solid var(--line);margin-bottom:20px;position:relative}
+.chhead .cn{font-family:"Courier New",monospace;font-size:34px;font-weight:700;line-height:1;
+  color:rgba(127,227,166,.22);letter-spacing:-1px}
+.chhead h2{font-size:clamp(21px,2.7vw,29px);letter-spacing:.04em;line-height:1.3;color:#e8f7ee;flex:1}
+.chhead .cm{font-family:"Courier New",monospace;font-size:9.5px;letter-spacing:1.4px;color:var(--dim2);
+  white-space:nowrap;padding-bottom:3px}
+
+.sec{padding:18px 0;border-bottom:1px dashed rgba(31,68,51,.55)}
+.sec:last-of-type{border-bottom:none}
+h3.st{font-size:17.5px;color:#e2f5ea;margin-bottom:10px;display:flex;gap:9px;align-items:baseline;line-height:1.5}
+h3.st i{font-family:"Courier New",monospace;font-size:10.5px;color:#06211a;background:var(--green2);
+  border-radius:3px;padding:1px 6px;font-style:normal;flex:0 0 auto;letter-spacing:.6px}
+.sec p{color:#b3cfbf;text-align:justify;margin-bottom:9px;font-size:14.2px}
+.sec p strong{color:#eafaf0}
+ul.lst{list-style:none;margin:4px 0 12px;display:flex;flex-direction:column;gap:6px}
+ul.lst li{position:relative;padding-left:17px;color:#b3cfbf;font-size:13.9px;line-height:1.85}
+ul.lst li::before{content:"\203A";position:absolute;left:2px;top:0;color:var(--green2);font-weight:700}
+ul.lst li strong{color:#eafaf0}
+p.np{background:rgba(224,181,106,.055);border-left:2px solid var(--amber);padding:9px 13px;
+  border-radius:0 6px 6px 0;color:#cddfd4;font-size:13px}
+p.np+p.np{margin-top:7px}
+
+.gt{margin:15px 0;border:1px solid var(--line);border-radius:9px;background:var(--panel);
+  padding:12px 14px;position:relative}
+.gt::after{content:"";position:absolute;right:-1px;top:-1px;width:12px;height:12px;
+  border-top:2px solid var(--green2);border-right:2px solid var(--green2);border-radius:0 8px 0 0}
+.gt figcaption{font-size:12px;color:#cfe4d8;padding-bottom:9px;border-bottom:1px solid var(--line);
+  margin-bottom:9px;letter-spacing:.4px}
+.gt-n{font-family:"Courier New",monospace;font-size:9px;letter-spacing:1.6px;color:var(--green2);
+  border:1px solid var(--line2);border-radius:3px;padding:1px 6px;margin-right:9px}
+.gt-scroll{overflow-x:auto}
+.gt table{width:100%;border-collapse:collapse;font-size:12.4px;min-width:520px}
+.gt th{text-align:left;font-family:"Courier New",monospace;font-size:9.5px;letter-spacing:1.2px;
+  color:var(--dim);padding:6px 9px;border-bottom:1px solid var(--line2);font-weight:400;white-space:nowrap}
+.gt td{padding:8px 9px;border-bottom:1px solid rgba(23,48,38,.9);color:#a9c6b5;vertical-align:top;line-height:1.65}
+.gt td:first-child{color:#e0f4e8;font-weight:600}
+.gt tbody tr:hover td{background:rgba(63,191,122,.05)}
+.gt tbody tr:last-child td{border-bottom:none}
+
+.quiz{margin:26px 0 6px;border:1px solid var(--line2);border-radius:11px;
+  background:linear-gradient(180deg,rgba(12,23,19,.95),rgba(8,15,12,.95));padding:18px 20px;position:relative}
+.quiz::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:2px;background:var(--green2);border-radius:2px}
+.qtag{font-family:"Courier New",monospace;font-size:9.5px;letter-spacing:2px;color:var(--green2)}
+.quiz h4{font-size:14.5px;color:#eef9f2;margin:8px 0 14px;line-height:1.85;font-weight:400}
+.quiz h4::before{content:"\25B8 ";color:var(--green2)}
+.opt{display:block;width:100%;text-align:left;background:rgba(10,19,16,.9);border:1px solid var(--line);
+  border-radius:8px;color:#c6dccd;font-size:13.4px;line-height:1.75;padding:11px 14px 11px 40px;
+  margin-bottom:9px;cursor:pointer;position:relative;font-family:inherit;transition:.16s}
+.opt::before{content:attr(data-k);position:absolute;left:13px;top:11px;font-family:"Courier New",monospace;
+  font-size:11px;color:var(--dim2);border:1px solid var(--line2);border-radius:3px;
+  width:17px;height:17px;display:grid;place-items:center;line-height:1}
+.opt:hover:not(.done){border-color:var(--green2);color:#eafaf0;background:rgba(63,191,122,.07)}
+.opt:hover:not(.done)::before{color:var(--green)}
+.opt.done{cursor:default}
+.opt.right{border-color:var(--green2);background:rgba(63,191,122,.12);color:#eafff3}
+.opt.right::before{color:var(--green);border-color:var(--green2)}
+.opt.wrong{border-color:rgba(226,121,95,.55);background:rgba(226,121,95,.10);color:#f0cfc7}
+.opt.wrong::before{color:var(--red);border-color:rgba(226,121,95,.5)}
+.opt.mute{opacity:.42}
+.opt .mark{position:absolute;right:13px;top:11px;font-size:10.5px;font-family:"Courier New",monospace;letter-spacing:1px}
+.opt.right .mark{color:var(--green)}
+.opt.wrong .mark{color:var(--red)}
+.fb{display:none;margin-top:4px;border-top:1px dashed var(--line2);padding-top:12px}
+.fb.on{display:block;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.fb .verdict{font-size:13px;margin:-2px 0 10px;letter-spacing:.4px;padding:7px 12px;border-radius:6px;
+  background:rgba(63,191,122,.06);border-left:2px solid var(--green2)}
+.fb .verdict.no{background:rgba(226,121,95,.07);border-left-color:var(--red)}
+.fb .verdict b{font-family:"Courier New",monospace;letter-spacing:1.2px}
+.fb .verdict.ok b{color:var(--green)}
+.fb .verdict.no b{color:var(--red)}
+.fb .line{font-size:13px;color:#b6d2c2;line-height:1.85;margin-bottom:7px}
+.fb .line span{display:inline-block;font-family:"Courier New",monospace;font-size:9.5px;letter-spacing:1.4px;
+  color:var(--dim2);border:1px solid var(--line2);border-radius:3px;padding:0 5px;margin-right:7px;vertical-align:1px}
+.fb .line.cost{color:#dcbcb0}
+.fb .line.cost span{color:var(--red);border-color:rgba(226,121,95,.45)}
+.fb .line.score{font-family:"Courier New",monospace;font-size:11.5px;color:var(--green);letter-spacing:1px}
+
+.settle{margin-top:56px;border:1px solid var(--line2);border-radius:12px;padding:24px 26px;
+  background:linear-gradient(180deg,rgba(11,21,17,.96),rgba(7,13,10,.96));position:relative;overflow:hidden}
+.settle::before{content:"CLASSIFIED";position:absolute;right:-8px;top:18px;transform:rotate(90deg);
+  font-family:"Courier New",monospace;font-size:9px;letter-spacing:4px;color:rgba(127,227,166,.15)}
+.settle h2{font-size:20px;letter-spacing:.06em;color:#eafaf0;margin-bottom:6px}
+.settle .sub{font-size:12.5px;color:var(--dim);margin-bottom:16px}
+.locked{font-size:13px;color:var(--dim)}
+.locked b{color:var(--green)}
+.scorebar{display:flex;align-items:flex-end;gap:22px;flex-wrap:wrap;margin:6px 0 18px}
+.big{font-family:"Courier New",monospace;font-size:52px;line-height:1;color:var(--green);
+  text-shadow:0 0 22px rgba(63,191,122,.35)}
+.big small{font-size:13px;color:var(--dim2);letter-spacing:2px}
+.rank{border:1px solid var(--green2);border-radius:7px;padding:6px 13px;color:var(--green);
+  font-size:14px;letter-spacing:2px;background:rgba(63,191,122,.08)}
+.sheet{display:grid;gap:8px;margin-top:6px}
+.row{display:grid;grid-template-columns:88px 1fr 96px 60px;gap:12px;align-items:center;
+  font-size:12.5px;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:rgba(10,19,16,.7)}
+.row .rch{font-family:"Courier New",monospace;font-size:10px;letter-spacing:1.4px;color:var(--dim2)}
+.row .rq{color:#bdd6c6;line-height:1.6}
+.row .rs{font-size:11.5px;text-align:right}
+.row .rs.ok{color:var(--green)}
+.row .rs.no{color:var(--red)}
+.row .rp{font-family:"Courier New",monospace;font-size:12px;color:var(--amber);text-align:right}
+.replay{margin-top:18px;background:none;border:1px solid var(--green2);color:var(--green);
+  font-family:inherit;font-size:12.5px;letter-spacing:1.6px;padding:8px 18px;border-radius:7px;cursor:pointer;transition:.18s}
+.replay:hover{background:rgba(63,191,122,.12);color:#eafaf0}
+.foot{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);color:var(--dim2);
+  font-size:11.5px;line-height:1.85}
+.foot b{color:var(--dim);font-weight:400}
+
+@media (max-width:820px){
+  .hud-in{padding:9px 16px;gap:12px}
+  .mets{gap:14px}
+  .met{min-width:96px}
+  .wrap{padding:0 16px 70px}
+  .deck{grid-template-columns:repeat(2,1fr)}
+  .row{grid-template-columns:1fr 70px}
+  .row .rch,.row .rq{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<div class="hud">
+  <div class="hud-in">
+    <div class="hid">
+      <div class="badge">AP</div>
+      <div><b>文献审读者 · 在岗</b><span>DOSSIER Nº AP-2026-1230</span></div>
+    </div>
+    <div class="mets">
+      <div class="met"><div class="lb"><span>阅读进度</span><i id="vRead">0%</i></div><div class="tr"><b id="mRead"></b></div></div>
+      <div class="met ev"><div class="lb"><span>判断准确度</span><i id="vEv">0%</i></div><div class="tr"><b id="mEv"></b></div></div>
+      <div class="met" style="min-width:70px"><div class="lb"><span>判断</span><i id="vQ">0/7</i></div></div>
+    </div>
+  </div>
+  <div id="pgbar"><i id="pgbarFill"></i></div>
+</div>
+<div class="wrap">
+
+<header class="cover">
+  <div class="casefile">
+    <em>DOSSIER Nº AP-2026-1230</em><span>STATUS · REVIEW</span><span>CLEARANCE · INTERNAL</span>
+  </div>
+  <h1>人体食用指南<span>ANTHROPOPHAGY · EVIDENCE &amp; NARRATIVE</span></h1>
+  <div class="brief">
+    <p>你手上是一份跨学科文献梳理稿。它不谈「怎么做」，只谈<strong>证据有多硬、功能如何区分、制度如何回应、叙事如何自律</strong>。</p>
+    <p>接下来七章，你会依次读完 <b>考古与人类学、文化功能、极端生存、医学史、法律史、文学与影像、创作要点</b>。每章末尾有一个必须由你作出的判断——<b>判断有误不会中止审读，但会留下代价</b>，并计入你的判断准确度。</p>
+  </div>
+  <div class="deck">
+    <div><div class="dk">CHAPTERS</div><div class="dv">7 章 · 全本通读</div></div>
+    <div><div class="dk">DECISIONS</div><div class="dv">7 道情景判断</div></div>
+    <div><div class="dk">APPENDIX</div><div class="dv">13 张证据表</div></div>
+    <div><div class="dk">SETTLEMENT</div><div class="dv">终局评级 · 可重玩</div></div>
+  </div>
+</header>
+<div class="brief" style="margin-top:26px">
+  <p class="np">生成日期：2026-12-30</p>
+  <p class="np"><strong>用途声明</strong></p>
+  <p class="np">本文是一次跨学科的文献梳理，面向两类读者：一是小说、剧本与游戏叙事的创作者，需要在作品中使用「食人」母题而不愿落入猎奇；二是做浅层学术研究的人，希望快速建立这一题目在人类学、考古学、医学史、法律史与比较文学中的基本坐标。本文提供的是概念的骨架、证据的分级与争议的位置，不是结论的清单。</p>
+  <p class="np">本文<strong>不涉及任何遗体处置、加工、保存或食用的操作层面内容</strong>，不讨论人体组织在技术意义上的可食性、处理流程、器具、火候、保存条件，也不讨论所谓「部位」问题。凡属「如何做」的提问，本文一律不予回答；第三章与第七章对此有方法论的说明。这一限制不是出于躲闪，而是因为此类信息对创作与研究均无增益，却具有明确的现实风险。</p>
+  <p class="np">文中案例取自公开出版的人类学与考古学文献、司法判决与公开报道、医学期刊综述。凡学界存在实质争议的，标注争议状态；凡仅有单一来源或仅存后世转述的，注明证据等级。法律内容以相关法域现行法为准，不构成法律意见；医学内容为文献综述性质，不构成诊断或公共卫生建议。</p>
+  <p class="np">引用采用「作者—年份」的简式标注，涉及文献可在相应学科的标准检索工具中找到原文，便于自行核验与继续追踪。</p>
+</div>
+<section class="ch" id="ch-0">
+  <div class="chhead"><div class="cn">00</div><h2>引言：为什么这个题目必须从「不做什么」开始</h2><div class="cm">0 节 · 0 表</div></div>
+  <div class="sec">
+    <p>公众对食人的想象，多半来自两类影像：一类是丛林深处的部落仪式，另一类是密闭房间里的连环杀手。两者都抓住了一点真实——这个行为确实反复出现在人类历史的记录里，也确实是极端情境下会发生的事——但都省略了中间最要紧的部分：<strong>它从来首先不是一个关于「吃什么」的问题，而是一个关于「谁有资格被当作人」的问题</strong>。</p>
+    <p>把这个题目当作「猎奇知识」来读，会立刻走上两条错误的路。第一条是把所有记载当作事实，于是任何带「食人」字样的编年史、游记、传教士报告都被平铺进「人类曾如此」的清单里，忽略了其中相当一部分是战争宣传、道德修辞与他者想象。第二条是把所有记载当作虚构，于是连骨骼上成组出现的人工痕迹、粪化石中的蛋白证据、以及二十世纪一场真实发生的流行病都被一并否认。两种态度都省掉了同一个动作：<strong>分级</strong>。</p>
+    <p>分级的意义在于，它让讨论可以从「有没有」转向「有多少证据、支持到什么程度、还有什么替代解释」。这一转向对本指南的七章都适用：考古章要问痕迹能否被其他行为解释；文化章要问功能分类是否只是分析者的投射；生存章要问幸存者的叙述被什么压力塑造；医学章要问一条传播链如何被确证；法律章要问禁令究竟禁止了什么；文学章要问母题在替读者处理什么焦虑。</p>
+    <p>理解这条线索有三重价值：</p>
+    <ul class="lst">
+      <li><strong>对创作者</strong>：能分辨「人类学事实」与「恐怖类型套路」的差别，从而让作品里的恐惧来自社会关系的断裂，而不是来自血肉的堆叠。</li>
+      <li><strong>对研究者</strong>：能看清这一题目在学科史上的位置——它既是殖民时代人类学的污点，也是神经科学的一次意外突破口。</li>
+      <li><strong>对普通读者</strong>：能理解为什么「他者皆食人」是一种极常见的自我确认方式，以及这种话语在今天的新闻叙事里如何改头换面地继续存在。</li>
+    </ul>
+    <p>本文共七章：先处理证据（考古与人类学），再处理功能（仪式、战争、丧葬、饥荒），接着是极端情境下的历史案例、kuru 与朊病毒的医学史、判例与立法沿革、文学与影像的母题谱系，最后以创作分寸与反猎奇作为横向复盘。每章末尾附「创作提示」，指出该领域在虚构写作中最易失真之处与可用的叙事资源。</p>
+  </div>
+</section>
+<section class="ch" id="ch-1">
+  <div class="chhead"><div class="cn">01</div><h2>食人现象的人类学与考古学证据</h2><div class="cm">6 节 · 4 表</div></div>
+  <div class="sec">
+    <h3 class="st"><i>1.1</i>定义先于证据</h3>
+    <p>讨论证据之前必须先处理词。「食人」在学术写作中通常用 anthropophagy 指行为本身，用 cannibalism 指被社会范畴化的那一类行为。后者源自加勒比地区的族群名，经哥伦布航海日志中的转写进入欧洲语言，从诞生之日起就带着「非人」的标签。这意味着，当十九世纪的旅行者写下「此族食人」时，他同时完成了两件事：报告一个行为，以及把这个族群放进「未开化」的格子里。后世研究者面对的从来不是中立的记录。</p>
+    <p>分析上最有用的区分有四项，它们各自切开了不同的问题。</p>
+    <figure class="gt"><figcaption><span class="gt-n">EVID 01</span>四组分析性区分</figcaption><div class="gt-scroll"><table><thead><tr><th>区分</th><th>含义</th><th>为什么必须分清</th></tr></thead><tbody>
+      <tr><td>族内 / 族外</td><td>食自己的死者，还是食敌人或陌生人</td><td>两者的伦理结构完全相反：前者通常是哀悼与亲缘的延伸，后者常与战争、羞辱、宇宙观相关。通俗叙事几乎总是把两者混为一谈</td></tr>
+      <tr><td>制度性 / 应激性</td><td>有规则、有仪式、被社会认可，还是饥荒、海难、围城中的失序行为</td><td>前者属于文化制度，可用功能分析；后者属于社会崩溃的症候，只能放在生存伦理与法律框架下讨论</td></tr>
+      <tr><td>实际 / 象征</td><td>真的摄入人体组织，还是以「共食」为隐喻的仪式（圣餐、血盟、盟誓）</td><td>把象征实践当作实际行为，是跨文化误读最常见的来源，也是殖民话语最常借用的通道</td></tr>
+      <tr><td>行为 / 指控</td><td>某人确实做了，还是某人被指控做了</td><td>历史上大量「食人」记录实际上是司法指控、敌方宣传或传教修辞，其信息价值在于指控本身，而不在于行为</td></tr>
+    </tbody></table></div></figure>
+    <p>把这四组区分交叉起来，绝大多数含糊的记载都能被安放到一个具体位置：它说的是谁、在什么条件下、真的还是名义上的、是行为还是指控。含糊往往不是史料的问题，而是使用史料的人跳过了这一步。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>1.2</i>骨骼能说什么，不能说什么</h3>
+    <p>考古学上判断「人处理过人」依赖埋藏学（taphonomy），即研究遗骸在沉积、风化、动物活动与人类行为下如何被改变。可观察的痕迹有几类：骨骼表面的切割痕（锐器分离软组织留下）、砍砸痕与打击坑（为取髓或断骨）、螺旋状骨折（新鲜骨受弯折断裂的形态）、刮痕与抛光、火烧造成的颜色与龟裂梯度、动物与人的牙齿咬痕、以及经由消化道留下的腐蚀痕迹。在极端情况下，粪化石中可检测到人源蛋白，这被视为摄食的直接化学证据之一。</p>
+    <p>问题在于，上述每一类痕迹都有非食人的替代解释。这一点是本章的核心，值得用一张表列出。</p>
+    <figure class="gt"><figcaption><span class="gt-n">EVID 02</span>六类痕迹与其替代解释</figcaption><div class="gt-scroll"><table><thead><tr><th>痕迹类型</th><th>支持食人的理由</th><th>主要替代解释</th></tr></thead><tbody>
+      <tr><td>锐器切割痕</td><td>分离软组织以取食时的高频操作痕迹</td><td>二次葬与骸骨清理习俗；去除腐肉以便搬运或保存；战争中的毁伤与肢解</td></tr>
+      <tr><td>砍砸与打击坑</td><td>为获取骨髓而系统性破骨</td><td>制作骨器时的取材打击；颅骨被改造为容器或装饰（已知有颅骨杯一类器物）</td></tr>
+      <tr><td>螺旋状骨折</td><td>新鲜骨受力弯折的特征</td><td>建筑坍塌、踩踏、重物压砸等死后外力</td></tr>
+      <tr><td>火烧梯度</td><td>与烹煮、炙烤相关的受热模式</td><td>火葬与焚化仪式；火灾与堆烧垃圾；取暖用火</td></tr>
+      <tr><td>咬痕与消化痕迹</td><td>直接摄食的力学与化学证据</td><td>食肉动物与啮齿类的改造；二次沉积中的动物扰动</td></tr>
+      <tr><td>粪化石中的人源蛋白</td><td>摄食的直接化学证据</td><td>样本污染；检测方法的假阳性；蛋白保存条件的差异</td></tr>
+    </tbody></table></div></figure>
+    <p>因此专业判断从不依赖单一痕迹，而看组合模式：切割痕与打击坑是否在同一具骨架的同一区域反复出现、是否与同一遗址中动物遗骸的处理模式高度相似、是否缺少正常墓葬背景、是否有热处理与人为破损的共现。四项同时成立时，解释力才够强；只有一项，就只是可能性之一。</p>
+    <p>中国旧石器考古里有一个著名的教训。二十世纪三十年代，研究者依据北京猿人颅骨底部的人工破损，提出存在食人行为的推测；此后的埋藏学复查显示，这些破损更可能与鬣狗等食肉动物的啃咬、以及洞穴沉积过程中的外力有关。这一反转并不说明早期研究者愚蠢，它说明的是：<strong>没有埋藏学对照的形态学推断，几乎必然过度解释</strong>。今天任何一篇声称发现食人证据的论文，都必须先排除动物与自然因素，这已是学科的基本门槛。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>1.3</i>关键遗址与它们的争议状态</h3>
+    <p>下列遗址被反复引用，其中有的证据链相当完整，有的仍处在争论中。写作时引用它们，最好连同争议状态一起引用。</p>
+    <figure class="gt"><figcaption><span class="gt-n">EVID 03</span>关键遗址与材料的争议状态</figcaption><div class="gt-scroll"><table><thead><tr><th>遗址 / 材料</th><th>年代与地点</th><th>主要发现</th><th>争议状态</th></tr></thead><tbody>
+      <tr><td>Gough's Cave</td><td>约 1.47 万年前，英国萨默塞特</td><td>人骨上成组的切割痕与咀嚼痕，颅骨被改造为容器，与马格德林文化的人骨加工共存</td><td>加工行为本身证据较强；是否以摄食为目的仍有讨论</td></tr>
+      <tr><td>Herxheim</td><td>约 7000 年前，德国莱茵兰</td><td>多处坑内堆积数百具带有加工痕迹的人骨，与线纹陶文化聚落相关</td><td>痕迹明确，解释分歧最大：食人、复杂丧葬、群体暴力仪式均有主张</td></tr>
+      <tr><td>El Sidrón</td><td>约 4.9 万年前，西班牙</td><td>尼安德特人遗骸上的切割痕与破骨取髓痕迹</td><td>有研究主张食人，也有人认为与二次处理有关</td></tr>
+      <tr><td>Cowboy Wash</td><td>约公元 1150 年，美国科罗拉多</td><td>灶址附近粪化石中检出人源肌红蛋白</td><td>化学证据引发广泛讨论，采样与污染控制是争论焦点</td></tr>
+      <tr><td>中美洲高地与墨西哥谷地</td><td>后古典期，14—16 世纪</td><td>祭祀遗存中的人骨加工、焚烧与陈列痕迹，与图像与编年史互证</td><td>献祭与处理行为证据较强；规模与「日常肉食」说法被主流学界否定</td></tr>
+      <tr><td>太平洋诸岛与美洲海岸的口述与游记材料</td><td>16—19 世纪</td><td>航海者、传教士、殖民官员的记录</td><td>多为文本证据，需按来源与转述层级降权使用</td></tr>
+    </tbody></table></div></figure>
+    <p>表中最后一类尤其需要小心。文本证据的力量在于它讲得具体，弱点也在于此：具体的细节往往是写作者为了可信而制造的。判断一份文本证据，至少要问三个问题：记录者是亲历还是转述；他是否依赖当地中间人的翻译与解释；他的记录是否服务于某种政治或宗教目的（为征服辩护、为传教募资、为审判提供依据）。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>1.4</i>从证据到解释：四种框架与一场论战</h3>
+    <p>同一批材料可以被放进四种解释框架：生存型（营养需求驱动）、仪式型（宇宙观与象征秩序驱动）、病理型（个体或群体的异常行为，常被用来把问题推给「疯子」）、以及误读型（材料本身被埋藏过程或研究者的预设塑造）。四种框架在具体案例中常常重叠，专业写作的诚实之处在于说明自己偏向哪一种，以及为什么。</p>
+    <p>二十世纪后期这场讨论最具冲击力的一击来自 Arens（1979）。他逐一检查被引用最多的民族志案例，指出其中绝大多数并非人类学家亲眼所见，而是来自传教士、行政官员与旅行者的二手转述，因而「食人」在很大程度上是一个被反复抄写的话语而非可验证的行为。这一论断引来大量反驳，也迫使此后的人类学在引用任何「食人」记载时必须交代来源层级。</p>
+    <p>与之相关的是关于夏威夷与库克船长之死的长期争论：一方倾向于把当地对遗体的处理读作仪式性的神化程序，另一方则强调其中的政治与偶然因素。争论的具体结论未必重要，重要的是它展示了方法：同一事件，在「象征行为」与「字面行为」两种读法下会得到完全不同的历史。写作时若需要制造学术争议感，这类争论是极好的原型。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>1.5</i>证据分级：一张可随身携带的表</h3>
+    <p>把上面的讨论压缩成可操作的判据，可以得到一份证据强度序列。它不完美，但能防止最常见的错位——用文本证据的生动性去冒充物证的确定性。</p>
+    <figure class="gt"><figcaption><span class="gt-n">EVID 04</span>四级证据序列</figcaption><div class="gt-scroll"><table><thead><tr><th>等级</th><th>证据类型</th><th>能支持什么</th><th>不能支持什么</th></tr></thead><tbody>
+      <tr><td>一级</td><td>人骨上的成组人工改造痕迹、粪化石化学证据、器物上的残留物分析</td><td>「此处确实发生过对人体组织的加工或摄入」</td><td>不能说明动机、规模、是否为常态</td></tr>
+      <tr><td>二级</td><td>图像、器物、建筑与祭祀遗存的组合</td><td>「存在与人体加工相关的象征体系」</td><td>不能直接证明实际摄食；图像可能是神话叙事</td></tr>
+      <tr><td>三级</td><td>同时代文本（编年史、司法卷宗、航海日志）</td><td>「当时有人如此陈述，且该陈述在当时具有社会功能」</td><td>不能自动等同于行为发生过；需评估来源与动机</td></tr>
+      <tr><td>四级</td><td>后世转述、口述传统、旅人轶事</td><td>「存在一种关于他者食人的地方性叙事」</td><td>作为行为证据的价值很低，作为观念史材料价值很高</td></tr>
+    </tbody></table></div></figure>
+    <p>这张表的实用之处在于，它把「有没有食人」这个是非题拆成了「在哪一层级上有证据」。多数争论其实不是事实之争，而是层级之争：一方拿一级证据谈行为，另一方拿四级证据谈话语，双方都不算错，但不在同一个问题上。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>1.6</i>创作提示</h3>
+    <p>考古与人类学材料给虚构写作的最大资源，不是「恐怖真相」，而是<strong>证据的层级本身</strong>。可以让不同角色手上握着不同等级的证据：田野笔记里的一段转述、一张骨头上无法解释的切痕照片、一份十九世纪传教士的募捐信件。真相的推进不是靠找到更多血，而是靠某个人意识到「我们一直在用四级证据讨论一级问题」。这比任何血腥场面都更接近真实的学术恐惧——你无法确定自己读到的是历史，还是历史学家需要的那段历史。</p>
+  </div>
+  <div class="quiz" data-q="0">
+    <div class="qtag">DECISION 01 · 证据定级</div>
+    <h4>你手上有两份材料：一份十九世纪传教士报告，用三页篇幅详细描述某岛屿的「食人宴」，细节惊人；另一处遗址出土人骨上有成组切割痕与密集打击坑。你要把它们放进同一份综述。</h4>
+    <button class="opt" data-k="A">以传教士报告为核心事实，因为它最具体、最完整</button>
+    <button class="opt" data-k="B">因报告不可靠，连骨骼痕迹也一并存疑，两条都只作传闻处理</button>
+    <button class="opt" data-k="C">分开定级：骨骼痕迹按一级证据陈述其「加工或摄入」，报告按四级证据只陈述「当时有人如此宣称」，两者不互相担保</button>
+    <div class="fb"></div>
+  </div>
+</section>
+<section class="ch" id="ch-2">
+  <div class="chhead"><div class="cn">02</div><h2>文化功能：仪式、战争、丧葬与饥荒</h2><div class="cm">7 节 · 1 表</div></div>
+  <div class="sec">
+    <h3 class="st"><i>2.1</i>功能分类是分析工具，不是事实清单</h3>
+    <p>人类学传统上把相关实践按社会功能分为四类。分类的价值在于比较，危险在于它会诱导使用者把混合的案例硬塞进单一格子。真实案例几乎总是两层以上动机叠加：一场战争中的处置可能同时是羞辱、宇宙观操作与资源行为。</p>
+    <figure class="gt"><figcaption><span class="gt-n">EVID 05</span>四类功能的社会条件与象征逻辑</figcaption><div class="gt-scroll"><table><thead><tr><th>功能类型</th><th>典型社会条件</th><th>象征逻辑</th><th>记录来源特点</th></tr></thead><tbody>
+      <tr><td>仪式与宇宙观</td><td>国家形成期、祭司阶层发达、献祭制度化的社会</td><td>以「滋养」或「归还」的隐喻维持宇宙秩序；把死亡转化为交换</td><td>图像、神庙遗存、本地精英与殖民者的双重记录</td></tr>
+      <tr><td>战争与羞辱</td><td>部落战争频发、荣誉体系强、缺乏中央集权</td><td>吞食敌人以吸收其力量，或彻底断绝其进入祖灵世界的可能</td><td>敌方与征服者的记录居多，双方叙事差异极大</td></tr>
+      <tr><td>丧葬与哀悼</td><td>亲缘关系紧密、死亡处理由亲属承担的小规模社会</td><td>以摄取表达对死者的接纳与思念，常被描述为「慈悲」而非「敌意」</td><td>民族志田野报告，二十世纪后陆续停止</td></tr>
+      <tr><td>饥荒与应激</td><td>供应链断裂、围城、海难、极地受困</td><td>无象征体系，伴随羞耻、secrecy 与刑事化</td><td>司法档案、幸存者回忆、事后调查</td></tr>
+    </tbody></table></div></figure>
+    <p>需要注意的是第四类的特殊位置：它严格说不是「文化」，而是文化失效时的行为。把它与前三种并列，容易产生一种错误的连续性暗示，仿佛饥饿只是同一条谱系上最朴素的一端。实际上两者的社会机制相反：前三种由规则生产，第四种是规则崩解后的产物。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>2.2</i>仪式与宇宙观：以中美洲为例</h3>
+    <p>中美洲的献祭制度是这一类型中被研究最充分的案例。十六世纪的编年史与传教士记录、神庙遗址的考古发现、以及抄本图像三者互证，支持一个基本判断：在阿兹特克的国家宗教中，献祭是与宇宙维持相关的国家行为，俘虏的供给甚至影响了军事策略——所谓「花之战」即是以获取俘虏而非占领土地为主要目的的特殊战争形式。</p>
+    <p>关于其动因，学界有过一场著名的争论。Harner（1977）提出生态学解释，认为在中美洲缺乏大型家畜、蛋白质来源受限的条件下，制度化的献祭兼有营养功能；Ortiz de Montellano 等人随后以饮食结构与农业产出数据反驳，指出该地区并不缺乏蛋白质来源，营养解释无法成立。这场争论的意义不在于谁赢，而在于它标出了这一题目的边界：<strong>当解释把一个象征体系还原为卡路里计算时，它通常已经越过了自己的证据</strong>。</p>
+    <p>同类的象征操作在其他地区以更温和的形式存在：分食象征性的「身体」、以共食缔结盟约、在入会仪式中以摄取表达身份的转移。这些实践的共同点是把「吃」当作分类操作——决定谁在内、谁在外、谁能被吸收、谁必须被排除。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>2.3</i>战争与羞辱：从图皮南巴到二十世纪</h3>
+    <p>十六世纪巴西海岸的图皮南巴人留下了欧洲文献中最详细的战争处置记录，其中最重要的是 Staden（1557）的游记：他被俘后与当地人共同生活数月，详细描述了俘虏被长期供养、在仪式中处死并由共同体分食的过程。这份材料的价值在于它包含大量日常细节，而非单纯的恐怖场面；后世人类学（如 Viveiros de Castro 的研究）据此提出，这一实践的要点不在于「吃」，而在于通过吸纳敌人来生产亲缘与复仇的闭环——它是一种社会关系的技术。</p>
+    <p>「彻底消灭」的逻辑在多地都有痕迹：某些信仰体系认为，遗体不完整或被断绝仪式处理的人无法进入祖灵世界，因此对敌人遗体的处置具有形而上的杀伤力。这与「吸收力量」正好相反，却常常同时出现在同一场冲突中——胜利者既要夺取对方的力量，又要确保对方无法归来。</p>
+    <p>进入二十世纪，同类行为出现在现代战争的极端情境里。二战太平洋战场的部分战役中，日军在补给断绝条件下发生过对敌方死者与俘虏的处置行为，战后由澳大利亚等国的军事法庭以战争罪审理。这一时期的材料提醒我们：一旦把某群体在制度上定义为「非人」，针对他们的暴行就会获得内部的许可，而不需要任何文化传统作为前提。这是二十世纪最重要的教训，也是「文化解释」最容易失手的地方——<strong>把现代暴行归因于「野蛮传统」，等于为施暴的制度开脱</strong>。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>2.4</i>丧葬与哀悼：新几内亚与亚马逊</h3>
+    <p>这一类型最容易被误读，因为它的对象是自己的死者，动机是哀悼。二十世纪中期以前，新几内亚高地的一些群体在亲属死亡后由近亲承担遗体的处理，参与者多为女性与儿童，过程被理解为对死者的接纳、对其美德的摄取，以及社群对损失的共同承担。这一实践在停止之后仍以另一种方式延续：它成为二十世纪最重要的神经流行病学发现的关键背景（详见第 4 章）。</p>
+    <p>亚马逊地区的瓦里人提供了另一个被完整记录的案例。Conklin（2001）的田野研究显示，这一实践在本地语汇中被表述为对死者的「怜悯」——因为遗体若被弃置或土葬，会被视为冷漠与遗弃；由亲属完成处理，反而是对关系的最后确认。研究者特别指出，用「食人」这个外来范畴去描述它，会立即带入敌意与恐怖，而这两者在本地语境中恰恰是缺席的。</p>
+    <p>这两例共同指向一个结论：哀悼型实践与战争型实践在伦理结构上完全相反——前者是把「自己的人」留在共同体内部，后者是把「外人」彻底排除。虚构作品若把两者混成一个「食人族」形象，失去的恰是最有戏剧张力的部分：同一种行为，在两种关系里意味着截然相反的事。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>2.5</i>饥荒：为什么它不属于「习俗」</h3>
+    <p>饥荒中的相关行为在史料里出现频率很高，但它与前三类的性质不同：它没有规则、没有仪式、不被承认，通常伴随强烈的羞耻与隐瞒，并在法律上被当作重罪处理。把饥荒中的事件写成「某民族的习俗」，是通俗读物最常见的错误之一。</p>
+    <p>另一个陷阱是史料本身的修辞性。中国古代文献中「易子而食」「析骸而爨」一类表述，多出现在议论、谏言与史评中，其功能是极言灾情之烈、政令之失，属于高度程式化的表达。它们当然反映了真实的饥荒经验，但把这类句式直接当作统计意义上的行为记录，会严重高估其普遍性。处理时应当区分三个层次：作为灾荒实况的反映、作为道德修辞的套语、以及作为后世记忆的模板。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>2.6</i>三种边界维护机制</h3>
+    <p>把所有案例放在一起，会看到社会处理这一行为的三种方式，它们至今仍在运作。<strong>禁忌化</strong>：以最强的宗教与伦理禁令将其置于「不可想」的位置，它的效力来自不可讨论，而不可讨论也意味着它一旦发生就无法被语言处理，只能以丑闻的形式暴露。<strong>他者化</strong>：把行为投射给外部群体，以确认自身的文明身份——「食人生番」这一形象的历史功能，主要不是描述别人，而是界定自己，这一机制在今天的犯罪报道与影视宣传里依然活跃。<strong>医学化</strong>：把相关行为转化为疾病、流行病学与公共卫生问题，它的进步性在于去道德化、可干预，代价是把责任从社会结构转移到个体病理，有时会成为新的污名来源。</p>
+    <p>三种机制不是替代关系，而是同时存在、按场合切换。理解这一点，可以让写作避免一个常见的简化：把「文明 vs 野蛮」当作解释，实际上那只是第二种机制在自我表述。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>2.7</i>创作提示</h3>
+    <p>文化功能这一章最可用的叙事资源，是「同一行为的两种意义」这一结构。可以设计一个场景：外来者目睹了一场他无法理解的哀悼仪式，他的判断（野蛮）与他随后得知的本地解释（怜悯）之间形成落差，而这个落差不能被轻易消解——因为本地解释对读者同样构成冲击。这类双重视角的写法，比单向的「文明人遭遇野蛮」更能制造真正的不安，也不会把任何一方简化为类型。</p>
+  </div>
+  <div class="quiz" data-q="1">
+    <div class="qtag">DECISION 02 · 意义落差</div>
+    <h4>你在写一场戏：外来者第一次见到一场哀悼仪式，本地人称之为「怜悯」。编辑要求这场戏必须在三页之内让读者不适，又不许出现任何猎奇描写。</h4>
+    <button class="opt" data-k="A">直接由叙述者命名为「野蛮习俗」，用陌生的仪式细节堆积冲击力</button>
+    <button class="opt" data-k="B">让外来者的「野蛮」判断与本地人的「怜悯」解释并置，落差保留、不消解，也不给出裁判</button>
+    <button class="opt" data-k="C">折中处理：改写成「一种特殊的爱」，把不适感抹平，避免读者误解</button>
+    <div class="fb"></div>
+  </div>
+</section>
+<section class="ch" id="ch-3">
+  <div class="chhead"><div class="cn">03</div><h2>极端生存情境下的历史案例</h2><div class="cm">6 节 · 1 表</div></div>
+  <div class="sec">
+    <h3 class="st"><i>3.1</i>什么算「生存情境」</h3>
+    <p>把「饥饿导致」当作解释之前，需要先确定它是否成立。可核查的条件有六项，缺项越多，其他解释的空间越大：环境的封闭性（无法获得替代食物）、饥饿的持续时间与程度、群体规模与年龄结构、社会结构的存续程度（是否仍有权威、分工与规范）、是否存在外部救援的可能、以及叙述者是谁、在什么压力下讲述。</p>
+    <p>第六项常被忽略，却决定了材料的性质。幸存者的讲述往往经过数十年的自我调适：有人选择沉默，有人选择把它纳入宗教叙事（「这是被允许的」），有人选择把它技术化（「我们只是摄入了必要的营养」）。这些叙述都是真实的心理材料，但不能直接当作事件记录。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>3.2</i>海上：从埃塞克斯号到救生艇案</h3>
+    <p>1820 年，捕鲸船埃塞克斯号在南太平洋被抹香鲸撞击沉没，幸存者在开放小艇上漂流数月，最终以抽签方式决定生死。大副的叙述（Chase, 1821）后来成为梅尔维尔创作《白鲸》的材料来源之一。这个案例的传播史本身值得注意：它在十九世纪被当作「海洋的恐怖」来读，在二十世纪被当作「极端伦理」来读，两个时代的关注点完全不同。</p>
+    <p>1884 年的游艇案则把一个生存事件变成了法律事件：救生艇上的四名船员在缺乏食物与淡水的情况下杀死最年轻的一名同伴并食用，获救后其中两人受审。该案确立了普通法上一项至今有效的原则——必要性不能作为谋杀的抗辩（详见 5.2）。这使它成为法律史与伦理学的双重经典。</p>
+    <p>1846 至 1847 年的唐纳车队被困于内华达山区，留下日记、书信与后续调查材料，是北美大陆上被研究最细的案例之一。二十世纪末的考古调查对相关营地遗存做了分析，但关于具体发生了什么，学界与公众的叙述仍存在差异。这个案例的价值在于它保留了完整的「社会过程」：从最初的互助、到资源分配规则的争议、到群体分裂、到最后的事件，每一步都能在文献中找到痕迹。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>3.3</i>围城与制度崩溃</h3>
+    <p>1941 至 1944 年的列宁格勒围城是二十世纪最惨烈的城市封锁之一。在 1941 至 1942 年的那个冬季，供热、供水与运输全面中断，死亡人数以十万计。内务部门的档案中留有大量以相关罪名立案的记录，历史学者对规模的估计差异较大，但对一件事有共识：这些案件在性质上是刑事化的、隐秘的、被社会强烈谴责的，与任何「习俗」无关。它们出现在一个现代工业城市的极端失序中，这一点本身构成了对「野蛮传统论」最有力的反驳。</p>
+    <p>同类现象在二十世纪后期的多场武装冲突中反复出现，尤其是在国家机构瓦解、武装团体以恐惧作为控制手段的地区。这一时期的案件大多进入国际刑事司法视野，其法律定性见第 5 章。写作时需要抵抗一种诱惑：把制度性暴力写成个人的疯狂。真实的机制通常是相反的——暴行被组织、被示范、被用来重建秩序。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>3.4</i>极地与空难：证据最硬的两类案例</h3>
+    <p>1845 年出发的富兰克林探险队全员遇难，其结局在二十世纪后期由骨骼研究提供了新的材料：研究者（Beattie, 1981 起）在威廉王岛发现的遗骸上记录了切割与破骨的痕迹，并结合因纽特口述传统，提出部分队员在最后阶段曾以此维生。后续研究进一步引入了铅中毒、坏血病、肺结核等健康因素，把「英雄式失败」的旧叙事替换为一场缓慢的系统性崩溃。</p>
+    <p>1972 年安第斯空难是另一类：乌拉圭空军包机在安第斯山脉坠毁，幸存者在海拔数千米的严寒中坚持七十二天，最终十六人生还。事件的伦理讨论集中在两点：一是幸存者内部曾形成的、近乎契约的相互许可；二是他们如何用宗教语汇为行为寻找位置（「这是身体的奉献」）。Read（1974）的纪实作品与幸存者后来的公开讲述，使这一案例成为生存伦理讨论的标准材料。</p>
+    <p>这两类案例的共同点是物证与叙述可以互相校准：骨骼痕迹、遗物分布、日记与气象记录共同约束了可能的故事版本。相比之下，多数历史记载只有一个来源，这正是它们的解释空间大得多的原因。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>3.5</i>幸存者叙述的三种框架</h3>
+    <figure class="gt"><figcaption><span class="gt-n">EVID 06</span>幸存者叙述的三种框架</figcaption><div class="gt-scroll"><table><thead><tr><th>框架</th><th>叙述方式</th><th>心理功能</th><th>写作可用之处</th></tr></thead><tbody>
+      <tr><td>技术化</td><td>把它描述为营养与生存的必要计算</td><td>降低道德重量，维持行动能力</td><td>冷峻的第一人称，读者被迫与计算共谋</td></tr>
+      <tr><td>仪式化</td><td>以抽签、许可、告别等程序赋予其形式</td><td>把无序转化为可承担的责任分配</td><td>程序细节本身就是极强的悬念装置</td></tr>
+      <tr><td>超越化</td><td>以宗教或牺牲语汇重新解释</td><td>把行为纳入意义系统，抵抗羞耻</td><td>信念与暴力同源的悖论感</td></tr>
+    </tbody></table></div></figure>
+    <p>这三种框架往往在同一事件的讲述中并存，甚至在同一个人身上先后出现。这一点对写作极为有用：一个人如何讲述，比事件本身更能暴露他的处境。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>3.6</i>创作提示</h3>
+    <p>生存题材最容易失真的地方，是把事件当成高潮。真实的生存叙事里，事件往往只是一个中点：之前是规则的逐步失效，之后是叙述的漫长重构。可以试着把篇幅放在两处——群体如何一步步修改自己的规范（谁先被排除、谁被赋予决定权、抽签的规则由谁制定），以及事后每个人如何给自己找到一个可以说出口的版本。<strong>恐怖来自规范被修改时的顺利，而不是修改完成后的场面。</strong></p>
+  </div>
+  <div class="quiz" data-q="2">
+    <div class="qtag">DECISION 03 · 叙述的层级</div>
+    <h4>一位幸存者在四十年后接受采访，把当年的事讲成一串精确的营养计算：「我们只是摄入了必要的蛋白质。」他记得每一个数字。</h4>
+    <button class="opt" data-k="A">把它当作在压力下形成的叙述：记录其心理功能与语言策略，同时用骨骼、遗物与日记去校准事件本身</button>
+    <button class="opt" data-k="B">数字如此精确，说明记忆可靠，直接作为事件记录写进正文</button>
+    <button class="opt" data-k="C">技术化本身就是掩饰，这段叙述不可信，整段弃用</button>
+    <div class="fb"></div>
+  </div>
+</section>
+<section class="ch" id="ch-4">
+  <div class="chhead"><div class="cn">04</div><h2>医学史：kuru 与朊病毒研究</h2><div class="cm">6 节 · 1 表</div></div>
+  <div class="sec">
+    <h3 class="st"><i>4.1</i>一个习俗如何变成流行病学变量</h3>
+    <p>二十世纪五十年代，巴布亚新几内亚东部高地的一个语言群体中出现了一种此前未被描述的疾病：患者以女性与儿童为主，起病为行走不稳与震颤，逐渐失去协调能力，后期出现认知衰退，几乎全部在起病后一年内死亡。当地语汇称其为 kuru，意为「发抖」或「恐惧」。</p>
+    <p>这种性别与年龄的分布本身就是一条线索。任何传染病若在成年男性中显著少见，通常意味着暴露机会的差异，而非生理差异。研究者注意到，当地的丧葬实践中，承担遗体处理的正是女性与儿童；成年男性因角色分工而少有接触。<strong>一个文化习俗由此第一次成为流行病学中的可测量变量。</strong></p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>4.2</i>传播链的确证</h3>
+    <p>Gajdusek 与 Zigas（1957）系统描述了这一疾病的临床与流行病学特征。随后最关键的一步是实验：将患者的脑组织接种到黑猩猩体内，动物在经历较长潜伏期后出现了类似病变（Gajdusek 等，1966）。这在当时是极不寻常的结论——它意味着存在一种潜伏期以年计、不引发炎症反应、且对常规灭菌与福尔马林处理有异常耐受的传染因子。</p>
+    <p>流行病学的另一半证据来自时间。二十世纪五十年代末，相关实践在当地被禁止；此后新发病例持续减少，并在出生队列上逐步消失。这一「停俗即断链」的过程，是公共卫生史上少有的、可以在一个人群内部被完整观察的干预效果。但它同时揭示了一个残酷的时间差：由于潜伏期可长达数十年，禁令之后的数十年里仍有病例出现，<strong>看上去像是禁令无效，实际上是历史在慢速结算</strong>。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>4.3</i>朊病毒：一个概念如何被接受</h3>
+    <p>同一时期，兽医学与神经病学各自积累着无法解释的病例：羊的瘙痒病、人的克雅氏病、格斯特曼综合征、致死性家族性失眠症。它们的共同点是脑组织呈海绵状改变、无炎症、无免疫应答、且似乎可由一种不含核酸的因子传递。Prusiner（1982）提出「朊病毒」（prion）概念，主张致病因子是一种错误折叠的蛋白质，能够诱导正常蛋白发生构象转化并逐级聚集。这一主张在当时遭遇强烈抵制，因为它违反了「传染因子必须携带核酸」的教条；数十年后它成为共识，并获诺贝尔奖。</p>
+    <p>朊病毒病的共同特征可以归纳为一张表。理解这些特征，也就理解了为什么它如此适合作为叙事装置。</p>
+    <figure class="gt"><figcaption><span class="gt-n">EVID 07</span>朊病毒病的共同特征</figcaption><div class="gt-scroll"><table><thead><tr><th>特征</th><th>含义</th><th>叙事上的后果</th></tr></thead><tbody>
+      <tr><td>无核酸、仅蛋白</td><td>不通过基因复制，而通过构象诱导扩散</td><td>没有「病原体」可以被消灭，只有过程可以被阻断</td></tr>
+      <tr><td>潜伏期极长</td><td>数年至数十年，与暴露时间脱钩</td><td>病因与后果之间出现巨大的时间缝，天然适合悬疑结构</td></tr>
+      <tr><td>无炎症、无免疫应答</td><td>机体不识别、不抵抗，也不产生抗体</td><td>没有「战斗」可写，只有沉默的累积</td></tr>
+      <tr><td>中枢神经系统受累</td><td>共济失调、震颤、认知衰退</td><td>身体的失控可作为隐喻，但需克制描写</td></tr>
+      <tr><td>对常规灭活耐受</td><td>常规消毒手段效果有限</td><td>这一条最容易被误用为操作细节，写作中应回避具体化</td></tr>
+      <tr><td>跨物种可能</td><td>如疯牛病与变异型克雅氏病的关联</td><td>把个体悲剧接入产业与政策层面，扩展叙事规模</td></tr>
+    </tbody></table></div></figure>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>4.4</i>遗传学：藏在人群里的历史</h3>
+    <p>朊蛋白基因（PRNP）第 129 位密码子的多态性（甲硫氨酸 M 与缬氨酸 V）决定了个体的易感性差异。kuru 的流行在人群遗传上留下了痕迹：该群体中杂合子（MV）的比例异常偏高，而杂合个体表现出相对的抵抗性。Mead 等（2003）据此提出，这一地区历史上可能经历过多次类似的流行，自然选择在基因层面留下了签名；后续研究进一步讨论了杂合优势与长寿、生育力之间的关系。</p>
+    <p>这条线索的意义超出了单一疾病：它说明<strong>一次文化实践可以在数十年内改变一个群体的基因频率</strong>。流行病、习俗与演化在此处交汇，构成了医学史与人类学少有的交叉点。英国的变异型克雅氏病与牛海绵状脑病的关联，则在同一疾病的框架下展示了另一种路径——工业化养殖与食品供应链如何把地方性疾病变成公共危机。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>4.5</i>医学人类学的教训</h3>
+    <p>关于 kuru 的公共叙述长期存在两种失衡。一种把它写成「野蛮习俗的惩罚」，这既侮辱了当事群体（他们在获知机制后主动停止了实践），也遮蔽了真正的问题：任何社群在面对未知疾病时，都只能从自身可用的解释资源出发。另一种则完全技术化，把它写成纯粹的神经科学故事，抹去了它作为殖民时代医学遭遇的复杂性。</p>
+    <p>比较诚实的写法承认三点：这一发现依赖当地人的合作与告知；禁令的生效依赖社区内部的接受，而非外部强制；而研究者本人也从这段历史中获得了学术声誉，这层关系至今仍被讨论。对浅层研究而言，这三点的价值大于任何临床细节。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>4.6</i>创作提示</h3>
+    <p>医学史提供的最强装置是<strong>时间差</strong>：习俗已停止，疾病仍在发生；禁令已颁布，结算尚未完成。这可以支撑一整个故事的骨架——一个调查者在当代遇到一例无法解释的病例，追查下去发现其源头在数十年前的一次集体决定。写作时应注意两点：不要让人物以「发现病原体」为胜利，因为这类疾病没有可以被抓住的东西；也不要把患者写成谜题，他们的失控与尊严才是真正需要被写的部分。</p>
+  </div>
+  <div class="quiz" data-q="3">
+    <div class="qtag">DECISION 04 · 时间差</div>
+    <h4>习俗已在数十年前被禁止，新发病例却一直出现。地方报纸的社论标题是《禁令失效？》。主编要你写一篇三百字的回应。</h4>
+    <button class="opt" data-k="A">认同社论：禁令既已颁布，病例仍存，说明干预无效，呼吁重新评估</button>
+    <button class="opt" data-k="B">把病因归结为「野蛮习俗的惩罚」，用道德叙事解释延迟发生的病例</button>
+    <button class="opt" data-k="C">指出潜伏期可长达数十年，用出生队列与暴露时间解释：这是历史在慢速结算，而非禁令失效</button>
+    <div class="fb"></div>
+  </div>
+</section>
+<section class="ch" id="ch-5">
+  <div class="chhead"><div class="cn">05</div><h2>法律史：判例与立法沿革</h2><div class="cm">7 节 · 1 表</div></div>
+  <div class="sec">
+    <h3 class="st"><i>5.1</i>一个反直觉的起点：多数法域没有「食人罪」</h3>
+    <p>在多数国家的刑法典中，找不到以「食人」为构成要件的独立罪名。原因不是立法者的疏忽，而是刑法的构造方式：它惩罚的是被保护法益的侵害行为——剥夺生命、侵害身体、侮辱或毁损尸体、侵犯人格尊严——而不是行为人随后如何处理结果。这一结构带来两个后果：其一，单纯的相关行为若无法对应到具体罪名，就可能出现处罚空隙；其二，实务中几乎总能在其他罪名下找到入口，尤其是杀人罪。</p>
+    <p>因此，法律史要回答的问题不是「如何处罚食人」，而是三个更精确的问题：当行为以杀人为前提时，如何定性；当被害人表示同意时，同意是否有效；当行为发生在战争或群体暴力中时，如何进入国际刑法的框架。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>5.2</i>英国：必要性与同意的双重关闭</h3>
+    <p>1884 年的救生艇案（R v Dudley and Stephens）确立了普通法上一项至今未变的原则：在极端困境中，杀人不能被「必要性」正当化。法院的推理包含一个著名的表述——必要性可以使人合法地取走他人的财产，但不能使人合法地取走他人的生命。判决作出后，原本的死刑被改为六个月监禁，这一处理本身也反映了当时社会对处境的理解与对原则的坚持之间的张力。</p>
+    <p>1993 年的 Brown 案（R v Brown）则从另一侧关闭了通道：被害人同意不能使造成严重身体伤害的行为合法化，即便行为发生在私人场合且双方自愿。该案的论理依赖「公共利益的界限」这一概念——社会对身体的处置自由设有不可让渡的底线。把这两个判例并置，可以得到一个清晰的法律结论：<strong>无论是「为了活下去」还是「对方同意了」，都不能为剥夺生命或严重伤害提供抗辩</strong>。</p>
+    <p>与食人相关的现代英国案件，通常以谋杀、共谋谋杀、妨碍司法或与尸体相关的罪名处理，而不是以任何专门的「食人」条款。这一点在写作中值得尊重：真实的起诉书读起来往往平淡而技术化，戏剧性全在证据与动机的认定上。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>5.3</i>德国：同意为何无效</h3>
+    <p>2001 年发生在德国罗滕堡的一起案件，是当代最常被引用的判例。行为人在网上发布征召信息，一名男子自愿前来并被杀死。一审法院以杀人罪（Totschlag）判处有期徒刑；联邦法院随后撤销判决发回重审，重审法院认定其动机属于谋杀（Mord）的法定要件——为满足性欲而杀人——遂判处终身监禁。</p>
+    <p>本案在法律上有三层可讲之处：第一，德国法上的「受嘱托杀人」条款并不使一切经同意的 killing 都变成轻罪，法院审查的是行为人的动机与行为方式；第二，被害人的同意不能对抗善良风俗，也不能处分生命这一法益；第三，对行为人的评价重心落在「如何杀」与「为何杀」，而不是「之后做了什么」。这三点合起来，说明现代刑法的关注点是<strong>行为与动机的结构</strong>，而不是猎奇的情节。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>5.4</i>日本与其他法域的实务路径</h3>
+    <p>日本法同样没有独立的「食人」罪名。2007 年发生在佐世保市的一起广受报道的案件中，行为人以杀人、损坏尸体、遗弃尸体等罪名被追诉。这类案件在日本引发的讨论，更多集中在媒体报道伦理与「猎奇犯罪」的社会成因上，而不是立法是否需要新增罪名。</p>
+    <p>美国法下，相关行为通常由各州的谋杀罪、对尸体的犯罪（abuse of a corpse）以及共谋等条款处理，联邦层面没有专门罪名。历史上多个州曾出现相关立法提案，多数未进入实质立法程序；即便通过，其内容也多为对既有罪名的补充，而非创设新罪。这一现象值得研究者注意：<strong>立法的沉默并不等于许可，而是因为既有体系已经能够覆盖</strong>。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>5.5</i>国际人道法：从「暴行」到「人格尊严」</h3>
+    <p>在武装冲突中，相关行为的法律定性走的是另一条路。《日内瓦公约》共同第三条禁止「对人身尊严的侵犯」，尤其包括侮辱与有损人格的待遇；附加议定书与《罗马规约》进一步把「残伤肢体」与「侮辱人格的待遇」列为战争罪。若干国际与混合法庭在事实认定中，把强迫他人摄入人体组织的行为作为对人格尊严的侵犯、或作为侮辱与恐吓手段来处理。</p>
+    <p>这一路径的关键在于视角的转换：国内法关注「谁死了、怎么死的」，国际人道法关注「这种行为对一个人群意味着什么」。强制食人在这一框架下不是饮食行为，而是一种<strong>摧毁身份与共同体的技术</strong>——它迫使受害者成为自己所憎恶之事的载体，从而切断其回归社群的可能。理解这一点，也就理解了为什么这类暴行在战后和解进程中如此难以处理。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>5.6</i>立法沿革的三种模式</h3>
+    <figure class="gt"><figcaption><span class="gt-n">EVID 08</span>立法沿革的三种模式</figcaption><div class="gt-scroll"><table><thead><tr><th>模式</th><th>代表法域</th><th>特点</th><th>争议点</th></tr></thead><tbody>
+      <tr><td>无专门立法，依既有罪名</td><td>英国、美国多数州、日本</td><td>依赖杀人、尸体犯罪、共谋等条款；判例逐步划界</td><td>可能出现处罚空隙；罪名的选择影响量刑与公众理解</td></tr>
+      <tr><td>以解释扩张既有条款</td><td>德国等大陆法系国家</td><td>通过谋杀要件、善良风俗、法益不可处分等教义处理</td><td>解释空间大，依赖法官说理；对同意的评价标准不一</td></tr>
+      <tr><td>单独立法或修法提案</td><td>少数国家与地区</td><td>针对尸体处理、侮辱尸体等作更细的规定</td><td>提案多因构成要件难以界定、且易被批评为象征性立法而搁置</td></tr>
+    </tbody></table></div></figure>
+    <p>沿革的整体趋势可以概括为一句话：从「针对行为的禁忌」转向「针对人的尊严的保护」。前现代的法律多把相关行为放在亵渎、异端或风俗犯罪的框架里；现代法律则把它拆解为对生命、身体、尸体与人格尊严的分别保护。这一转变与人权话语的兴起同步，也使国际法成为处理大规模暴行的主要场域。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>5.7</i>创作提示</h3>
+    <p>法律史为虚构提供的三个结构，都比「血腥现场」更有力：其一，<strong>必要性抗辩的失败</strong>——人物必须说服自己「这是唯一的选择」，而法庭只问「是否有其他选择」；其二，<strong>同意的无效</strong>——被害人真心同意，法律依然拒绝，这制造了一个无解的伦理僵局；其三，<strong>程序性反击</strong>——关键物证因保管链断裂而失效，或罪名选择错误导致量刑骤降。法庭戏的真正张力在于：法律不回答「他为什么这么做」，只回答「这构成什么」。</p>
+  </div>
+  <div class="quiz" data-q="4">
+    <div class="qtag">DECISION 05 · 法庭的结构</div>
+    <h4>你的小说进入第三幕：被告主张「当时别无选择，且对方真心同意」。编辑希望这场庭审成为全书高潮。</h4>
+    <button class="opt" data-k="A">让必要性抗辩成功，法官以人道理由轻判，保住人物的道德体面</button>
+    <button class="opt" data-k="B">让抗辩在两侧同时失败：必要性不能正当化杀人，同意不能处分生命；焦点落在「这构成什么罪名」而非「他为什么这么做」</button>
+    <button class="opt" data-k="C">避开法理，把庭审写成现场还原，用细节冲击力替代判决逻辑</button>
+    <div class="fb"></div>
+  </div>
+</section>
+<section class="ch" id="ch-6">
+  <div class="chhead"><div class="cn">06</div><h2>文学与影像中的食人母题</h2><div class="cm">7 节 · 2 表</div></div>
+  <div class="sec">
+    <h3 class="st"><i>6.1</i>母题的三层来源</h3>
+    <p>这一母题在西方文学中有三条独立的来源，彼此常被混用。第一条是神话与家族诅咒：以共食作为最极端的亲属关系破坏。第二条是航海与殖民叙事：以「远方的食人族」标记文明的边界。第三条是现代的恐怖与艺术电影传统：把它从「他者」转向「我们之中的某个人」，从地理上的远方转向家庭与城市内部。三条来源的语法完全不同，混用时容易写出似是而非的作品。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>6.2</i>古典：家族的餐桌</h3>
+    <p>希腊神话中，坦塔罗斯以亲子之肉宴请众神，成为永罚的原型；塞内加的《提埃斯忒斯》把兄弟复仇写成一场以餐桌为战场的政变；奥维德《变形记》中，普罗克涅为复仇杀死亲子并使其父食之，随后三人变形，暴力被转译为鸟的啼声。这些文本的共同结构是：共食不是饥饿的结果，而是关系的操作——它要让对方在不知情中成为自己最不愿成为的人。</p>
+    <p>但丁《地狱篇》第三十二、三十三歌中的乌戈利诺伯爵，在饥饿与悲恸之间留下了一个著名的歧义：他究竟是否在狱中食用了子嗣的遗体？但丁的文本刻意不作判定，只说「饥饿战胜了悲恸」。这句含混的表述成为后世无数解读的起点，也是文学处理这一母题的典范手法——<strong>让事实停在门外，只写它留下的痕迹</strong>。</p>
+    <p>莎士比亚《泰特斯·安德洛尼克斯》则把它推向舞台效果：复仇者以两位仇敌之子的肉做成宴席，让母亲在进食后得知真相。这里的恐怖不来自摄入，而来自<strong>认知的延迟</strong>——观众与受害者的知情时间差，才是这场的真正装置。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>6.3</i>航海、殖民与讽刺</h3>
+    <p>自哥伦布航海日志起，「食人族」成为欧洲想象新大陆的固定部件。Staden 的游记、十六至十八世纪的航海汇编、传教士报告，共同生产了一个可复制的形象：它既恐怖又诱人，既提供征服的道德理由，也提供阅读的快感。笛福《鲁滨逊漂流记》中鲁滨逊对「食人者」的恐惧与改造冲动，梅尔维尔《泰皮》对「野蛮」的浪漫化，都是这一传统的延续与变形。</p>
+    <p>与这条线相对的，是斯威夫特《一个小小的建议》（1729）的写法：全文以冷静的经济学语言论证应该把穷人的孩子作为食物，用极端的字面化把当时的贫困政策推到荒谬处。它示范了反猎奇的最高形态——<strong>不描写任何恐怖场面，却让读者看清真正的暴力在制度里</strong>。这一文本至今仍是处理敏感母题的最佳教材。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>6.4</i>影像类型学</h3>
+    <figure class="gt"><figcaption><span class="gt-n">EVID 09</span>影像类型学：七类语法</figcaption><div class="gt-scroll"><table><thead><tr><th>类型</th><th>代表作品</th><th>母题功能</th><th>常见风险</th></tr></thead><tbody>
+      <tr><td>生存纪实</td><td>《活着》（Alive, 1993）</td><td>把行为还原为绝境中的选择，重心在群体与信念</td><td>易被简化为「奇观式生存故事」</td></tr>
+      <tr><td>家庭恐怖</td><td>《德州电锯杀人狂》（1974）</td><td>把恐怖安置在日常空间与家庭关系中</td><td>以血腥替代社会分析，续集化后迅速空洞</td></tr>
+      <tr><td>心理惊悚</td><td>《沉默的羔羊》（1991）</td><td>以加害者的心理与侦讯关系制造张力</td><td>把病理学当作解释，回避制度问题</td></tr>
+      <tr><td>艺术电影</td><td>《日烦夜烦》（2001）、《生吃》（2016）、《骨及所有》（2022）</td><td>以身体边界表达欲望、成长、亲密关系的失控</td><td>隐喻过度，读者难以建立意义锚点</td></tr>
+      <tr><td>伪纪录与剥削传统</td><td>《食人族大屠杀》（1980）及其后众多模仿作</td><td>以「真实影像」的姿态制造冲击，同时反思影像伦理</td><td>伦理争议最大，常以伤害参与者与动物为代价</td></tr>
+      <tr><td>讽刺与黑色喜剧</td><td>《黑店狂想曲》（1991）</td><td>把共食写成经济与社群寓言</td><td>分寸失衡时容易滑向单纯的恶趣味</td></tr>
+    </tbody></table></div></figure>
+    <p>这张表最重要的用途是定位：写作者要先决定自己在哪一种语法里工作，再决定场面。生存纪实的说服力来自细节的真实；家庭恐怖的效力来自安全空间的失守；艺术电影的力量来自隐喻的精确。四者的技巧不可互换，混用会产生一种奇怪的效果——用剥削片的镜头语言去讲一个伦理故事，结果往往是伦理被镜头吃掉。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>6.5</i>六种常见表现手法</h3>
+    <figure class="gt"><figcaption><span class="gt-n">EVID 10</span>六种表现手法</figcaption><div class="gt-scroll"><table><thead><tr><th>手法</th><th>机制</th><th>使用要点</th></tr></thead><tbody>
+      <tr><td>隐喻置换</td><td>以共食指代消费、资本、殖民、家族吞噬</td><td>隐喻必须与情节有结构对应，否则只是修辞</td></tr>
+      <tr><td>身体边界的僭越</td><td>以皮肤、入口、内部的界限制造不适</td><td>越依赖生理描写，主题越容易流失</td></tr>
+      <tr><td>共食作为共同体建构</td><td>同吃一物即缔结关系，排除不吃的人</td><td>最适合写群体压力与入会仪式</td></tr>
+      <tr><td>禁忌的仪式化</td><td>以程序、许可、抽签赋予行为形式</td><td>程序细节比场面更能制造寒意</td></tr>
+      <tr><td>揭示型反转</td><td>让读者发现「你一直在吃的是什么」</td><td>信息差必须公平埋设，否则读者会感到被欺骗</td></tr>
+      <tr><td>视角的伦理位置</td><td>选择加害者、受害者或旁观者作为叙述者</td><td>视角决定读者与暴力的距离，是最有效的分寸工具</td></tr>
+    </tbody></table></div></figure>
+    <p>六种手法中，最容易被低估的是最后一种。同一场戏，从加害者视角写是掌控与仪式，从受害者视角写是时间的崩塌，从旁观者视角写则是社会如何默许。多数失败的作品，问题不在场面写得太狠，而在视角选错——它迫使读者站在一个没有伦理位置的地方观看。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>6.6</i>母题为何反复出现</h3>
+    <p>从人类学角度看，这个母题承担着一项恒定的工作：<strong>界定「人」的边界</strong>。哪个身体可以被吃掉，等于宣告哪个存在不属于共同体。因此它总是出现在身份焦虑最剧烈的时刻——殖民扩张、战争、移民、工业化食品体系兴起、身体技术革命。二十世纪的恐怖片把加害者从远方搬回郊区，正是因为「他者」已经不在地理上的远方。</p>
+    <p>这也解释了为什么它极易滑向种族主义与阶级偏见：只要把「非人」的标签贴在某个群体上，母题就会自动运转。写作者若不自查这一点，很容易写出自己并未意识到的政治文本。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>6.7</i>创作提示</h3>
+    <p>文学传统中最值得学习的技术是「延迟」：但丁不判定，莎士比亚让人物在吃完后才知道，斯威夫特整篇不写一个恐怖场面。三者都把力量放在读者的认知过程里，而不是事件本身。可以试着写一场完全不见血的戏：一桌人吃饭，有人不吃某道菜，有人替他解释，有人坚持要他吃，一顿饭结束时，读者已经明白这个家庭的结构，而没有任何人说出那个词。</p>
+  </div>
+  <div class="quiz" data-q="5">
+    <div class="qtag">DECISION 06 · 认知延迟</div>
+    <h4>全书的最高潮是一场「共食」戏。你要在三页之内让读者真正被击穿，同时不写出一个可以被截图传播的画面。</h4>
+    <button class="opt" data-k="A">把镜头对准摄入过程，用生理细节堆到读者无法回避</button>
+    <button class="opt" data-k="B">采用伪纪录的镜头语言，用「真实影像」的姿态强化冲击</button>
+    <button class="opt" data-k="C">用认知延迟：让人物吃完之后才知道自己吃的是什么，力量放在读者的知情时刻</button>
+    <div class="fb"></div>
+  </div>
+</section>
+<section class="ch" id="ch-7">
+  <div class="chhead"><div class="cn">07</div><h2>小说创作要点：氛围、分寸与反猎奇</h2><div class="cm">7 节 · 3 表</div></div>
+  <div class="sec">
+    <h3 class="st"><i>7.1</i>三条底层约束</h3>
+    <p>写这个题目之前，先确立三条约束，它们决定了作品能走多远。</p>
+    <ul class="lst">
+      <li><strong>伦理约束</strong>：作品中不出现可被当作操作指南的内容。任何具体的流程、工具、条件与部位说明，都应被替换为社会关系、心理状态与制度反应的描写。这不是删减，而是把镜头移向真正有信息量的地方。</li>
+      <li><strong>认知约束</strong>：不为猎奇牺牲准确性。人类学与医学史的知识在这里不是装饰，它们提供了「什么是不可能的」这一底线，让虚构的边界清晰可感。</li>
+      <li><strong>叙事约束</strong>：每一个恐怖场面都必须承担结构功能。若删掉它故事依然成立，它就不该存在。</li>
+    </ul>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>7.2</i>氛围：不写什么比写什么更重要</h3>
+    <p>恐怖氛围的本质是信息管理，而不是感官刺激。四种可操作的技术：</p>
+    <figure class="gt"><figcaption><span class="gt-n">EVID 11</span>氛围的四种技术</figcaption><div class="gt-scroll"><table><thead><tr><th>技术</th><th>做法</th><th>效果</th></tr></thead><tbody>
+      <tr><td>缺席</td><td>只写痕迹与后果，不写事件本身</td><td>读者的想象力被征用，且不会因描写过度而失焦</td></tr>
+      <tr><td>延迟</td><td>让人物反复接近真相而不抵达</td><td>积累张力，同时给读者留下推理空间</td></tr>
+      <tr><td>秩序感的破坏</td><td>以日常物件的错位代替暴力场面</td><td>恐惧进入生活空间，无法用「那是远方」来隔离</td></tr>
+      <tr><td>旁证</td><td>通过第三方的反应、传闻、文件间接呈现</td><td>制造多层叙述，真相在转述中变形</td></tr>
+    </tbody></table></div></figure>
+    <p>空间的选择同样关键。这类故事最有效的场景往往不是荒僻之地，而是功能明确的日常空间——厨房、餐桌、冷藏设备、家庭聚会。原因不是它们本身可怕，而是它们的正常功能被挪用后，秩序感会发生不可逆的崩塌；读者回到自己的生活里，仍会带着那层不适。这正是这类题材最持久的效果。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>7.3</i>视角与信息管理</h3>
+    <figure class="gt"><figcaption><span class="gt-n">EVID 12</span>五种视角的功能与风险</figcaption><div class="gt-scroll"><table><thead><tr><th>视角</th><th>功能</th><th>风险</th></tr></thead><tbody>
+      <tr><td>调查者</td><td>天然的推进结构，读者与主角同步获知</td><td>容易写成解谜，把人物变成工具</td></tr>
+      <tr><td>加害者</td><td>可写动机的自我合理化，最接近真实心理</td><td>读者可能被诱导认同，需设置反制</td></tr>
+      <tr><td>受害者</td><td>写出时间的崩塌与身体自主的丧失</td><td>处理不当会变成苦难展示</td></tr>
+      <tr><td>旁观者 / 家属</td><td>呈现社会如何默许、如何事后切割</td><td>节奏易散，需要强情节锚点</td></tr>
+      <tr><td>不可靠叙述者</td><td>让「是否发生」本身成为悬念</td><td>必须公平埋设线索，否则读者感到被欺骗</td></tr>
+    </tbody></table></div></figure>
+    <p>视角的选择本质上是在决定读者与暴力的距离。距离太近，读者被压垮，主题随之消失；距离太远，暴力变成景观，同样失去意义。可行的做法是切换：以旁观者的距离建立结构，在关键处短暂切入近景，然后立刻退回。这一节奏比任何单一视角都更接近真实的创伤经验——人无法长时间直视，只能间断地看。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>7.4</i>分寸的三条判据</h3>
+    <p>判断一段描写是否越界，可以问三个问题。</p>
+    <p><strong>动机</strong>：这一段是为主题服务，还是为冲击力服务？把段落单独取出，若它的唯一功能是让人不适，就已经越界。</p>
+    <p><strong>后果</strong>：读者读完后带走的是什么？是对制度与人性的理解，还是对一个画面的记忆？前者会留下来，后者会迅速褪色。</p>
+    <p><strong>位置</strong>：谁在承受这段描写？如果承受者是一个没有名字、没有内在生活的角色，那么这段描写消费的不是暴力，是人。</p>
+    <p>第三条尤其重要。这类题材的失败作品有一个共同特征：受害者被写成场景的一部分。给他一个具体的处境、一个矛盾的决定、一段与主线无关的生活，暴力的意义就会改变——它不再是景观，而是一次不可挽回的剥夺。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>7.5</i>七个常见陷阱</h3>
+    <figure class="gt"><figcaption><span class="gt-n">EVID 13</span>七个陷阱与修正方向</figcaption><div class="gt-scroll"><table><thead><tr><th>陷阱</th><th>表现</th><th>修正方向</th></tr></thead><tbody>
+      <tr><td>异域化他者</td><td>把行为安置在遥远的、无名的「部落」</td><td>给出具体的社会条件与内部逻辑，让「他们」成为有制度的人</td></tr>
+      <tr><td>身体恐怖替代主题</td><td>以生理细节承担全部张力</td><td>把镜头移向社会反应：谁在隐瞒、谁在默许、谁在获益</td></tr>
+      <tr><td>受害者工具化</td><td>角色只在被处置时出现</td><td>为其建立独立目标与关系，使其死亡产生结构性后果</td></tr>
+      <tr><td>殖民话语复现</td><td>不自觉沿用「文明 vs 野蛮」的框架</td><td>把审视对象换成记录者与制度，而非「野蛮人」</td></tr>
+      <tr><td>医学化冷漠</td><td>以诊断替代道德判断，人物变成病例</td><td>保留临床准确性，但恢复患者的社会关系与选择</td></tr>
+      <tr><td>把研究当手册</td><td>把文献中的技术描述直接搬进作品</td><td>所有操作层面内容一律略去，只保留其社会与心理后果</td></tr>
+      <tr><td>消费真实死者</td><td>以真实案件为卖点，附加虚构的猎奇细节</td><td>明确标注虚构，尊重真实受害者的家属与原案记录</td></tr>
+    </tbody></table></div></figure>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>7.6</i>给浅层研究的引用规范</h3>
+    <p>若要把这份指南当作研究的起点，有五条规则可以减少错误。其一，区分一手与二手：考古报告与民族志田野记录是一手，综述与科普是二手，通俗读物常是三手转述的叠加。其二，标注争议状态：这一题目里几乎没有「定论」，写作时应说明主张者与反对者。其三，注意术语的污名史：使用「食人」一词时说明其来源，避免无意识地把被描述者置于「非人」位置。其四，警惕循环引用：多篇文献看似互相支持，实际可能同源于一份十九世纪的转述。其五，法域与时段必须交代清楚：法律结论离开具体国家与年代就没有意义。</p>
+    <p>可用的检索路径大致如下：人类学与考古学方向检索埋藏学、骨改造痕迹、丧葬实践与「食人」话语史；医学史方向检索 kuru、朊病毒、潜伏期与人群遗传；法律方向检索必要性抗辩、同意与身体伤害、国际人道法中的尊严条款；文学方向检索母题史、殖民叙事与恐怖类型研究。四个方向的问题意识不同，交叉引用时务必说明自己在用哪一种语言说话。</p>
+  </div>
+  <div class="sec">
+    <h3 class="st"><i>7.7</i>结语：指南的边界</h3>
+    <p>这份指南试图做的，是把一个容易被猎奇消耗的题目还原成四组可以严肃讨论的问题：证据如何分级、功能如何区分、制度如何回应、叙事如何自律。四组问题都指向同一件事——<strong>这个题目真正令人不安的地方，不在身体，而在边界：谁被算作人，由谁决定，以及这个决定在什么条件下会被轻易撤销</strong>。</p>
+    <p>需要重申的是：本文为文化史与创作参考，不含任何操作层面内容，不构成法律意见或医学建议。具体法律问题以相关法域现行法与生效裁判为准；医学问题以具备资质的机构与专业人员意见为准；历史与考古结论以公开发表的研究为准，并应连同其争议状态一并引用。凡涉及真实受害者的内容，写作时应保持必要的克制与尊重。</p>
+  </div>
+  <div class="quiz" data-q="6">
+    <div class="qtag">DECISION 07 · 分寸判据</div>
+    <h4>你的主角要失去一位同伴，而这位同伴到目前为止只在一个场景里出现过。你要决定这一段怎么写。</h4>
+    <button class="opt" data-k="A">先给他一个独立目标、一个矛盾的决定、一段与主线无关的生活，再让他失去；使其死成为结构性剥夺</button>
+    <button class="opt" data-k="B">只写他被处置的场面，用足够强的生理细节让读者记住这一章</button>
+    <button class="opt" data-k="C">用医学语言把他写成一份病例档案，保持冷静与距离</button>
+    <div class="fb"></div>
+  </div>
+</section>
+
+<div class="settle" id="settle">
+  <h2>终局结算 · 文献审读成绩单</h2>
+  <div class="sub">读完七章、完成七道判断后自动解锁。判断有误不会中止审读，但会留下代价。</div>
+  <div class="locked" id="lockmsg">已作答 <b>0 / 7</b>　—— 还有 <b>7</b> 道判断未提交，成绩单尚未生成。</div>
+  <div id="result" style="display:none"></div>
+</div>
+
+<div class="foot">
+  <p><b>资料来源</b>　桌面文档《人体食用指南.doc》全文（用途声明、引言、七章与章末创作提示，正文未删减；七道判断题为本版新增的阅读装置，其结论均取自正文对应章节）。</p>
+  <p><b>内容性质</b>　本文为文化史、医学史、法律史与创作参考资料，不含任何操作层面内容，不构成法律意见或医学建议。</p>
+  <p><b>版本</b>　悬疑解谜版 · 2026-12-30 · 全程离线，无外部资源引用。</p>
+</div>
+</div>
+
+<script>
+(function(){
+  var Q=[
+    {tag:"证据定级", correct:2,
+     cost:[
+      "把四级证据放到一级位置。报告越具体，越无法核验；综述从此带上未经检验的事实。",
+      "用四级证据的可疑性去否定一级证据，等于把两把尺子混用——这仍是省略分级。",
+      "两条材料各自停留在自己的层级上，谁也不能替谁担保。"],
+     explain:"证据分级不是判断「谁在撒谎」，而是让每条材料只承担它所能承担的结论：骨骼痕迹能证明「加工或摄入」，报告只能证明「当时有人如此宣称」。"},
+    {tag:"意义落差", correct:1,
+     cost:[
+      "叙述者替读者下了判断，本地解释被消音，落差消失，只剩类型化的恐怖。",
+      "落差被保留，读者被迫在两个自洽的解释之间停留，无法用「野蛮」一词收场。",
+      "把不适抹平成温情，伦理冲突被改写，作品失去张力。"],
+     explain:"这一母题的张力不在场面，而在「同一行为的两种意义」不能互相还原：前者把「自己的人」留在共同体内部，后者把「外人」彻底排除。"},
+    {tag:"叙述的层级", correct:0,
+     cost:[
+      "叙述被当作心理材料，同时用骨骼、遗物与日记校准事件本身——两层信息互不冒充。",
+      "把四十年后的自我调适当作事件记录。数字越精确，越可能是重构的痕迹。",
+      "整段弃用，丢掉的恰是最有价值的心理材料：一个人如何为自己找到一个可以说出口的版本。"],
+     explain:"生存情境的第六项核查条件是「叙述者是谁、在什么压力下讲述」，它决定材料的性质，而不是材料的真伪。"},
+    {tag:"时间差", correct:2,
+     cost:[
+      "把延迟发病读成干预失败，误判了时间尺度。",
+      "用道德叙事替代流行病学，制造新的污名，也遮蔽了真正的问题。",
+      "潜伏期与出生队列解释了延迟：禁令之后仍有病例，是历史在慢速结算。"],
+     explain:"时间差是这类疾病最强的叙事装置，也是最容易被误读的事实：停俗即断链，但结算以数十年为单位。"},
+    {tag:"法庭的结构", correct:1,
+     cost:[
+      "让抗辩成功，等于让故事违背普通法上一项至今有效的原则：必要性不能正当化杀人。",
+      "两侧同时关闭：必要性不能取走他人生命，同意不能处分生命这一法益。焦点落在「这构成什么」。",
+      "用场面替代法理，庭审戏失去唯一的张力来源。"],
+     explain:"法律不回答「他为什么这么做」，只回答「这构成什么」。真实的起诉书平淡而技术化，戏剧性全在动机与证据的认定上。"},
+    {tag:"认知延迟", correct:2,
+     cost:[
+      "把力量押在生理描写上，主题随之流失；越写越接近剥削片的语法。",
+      "语法错位：伪纪录的效力来自「真实影像」的姿态，用它讲伦理故事，伦理会被镜头吃掉。",
+      "力量放在读者的知情时刻：信息差公平埋设，读者与人物同时抵达真相。"],
+     explain:"但丁不判定，莎士比亚让人物吃完才知道，斯威夫特整篇不写一个恐怖场面——三者都把力量放在读者的认知过程里。"},
+    {tag:"分寸判据", correct:0,
+     cost:[
+      "他先是一个有生活的人，然后才被剥夺；死亡成为结构性后果，而不是景观。",
+      "只写处置场面，受害者成为场景的一部分——这段描写消费的不是暴力，是人。",
+      "诊断替代道德判断，人物变成病例，读者失去与他建立关系的入口。"],
+     explain:"三条判据是动机、后果、位置。第三条最狠：谁在承受这段描写？如果他没有名字、没有内在生活，越界已经发生。"}
+  ];
+  var total=Q.length, MAX=total*15;
+  var ans={}, score=0;
+  var vRead=document.getElementById('vRead'), mRead=document.getElementById('mRead');
+  var vEv=document.getElementById('vEv'), mEv=document.getElementById('mEv');
+  var vQ=document.getElementById('vQ');
+  var pf=document.getElementById('pgbarFill');
+  var settle=document.getElementById('settle'), result=document.getElementById('result'), lockmsg=document.getElementById('lockmsg');
+
+  function pctScore(){ return Math.round(score/MAX*100); }
+  function hud(){
+    vEv.textContent=pctScore()+'%'; mEv.style.width=pctScore()+'%';
+    var n=Object.keys(ans).length;
+    vQ.textContent=n+'/'+total;
+    if(n<total){ lockmsg.innerHTML='已作答 <b>'+n+' / '+total+'</b>　—— 还有 <b>'+(total-n)+'</b> 道判断未提交，成绩单尚未生成。'; }
+    else { lockmsg.style.display='none'; }
+  }
+  function onScroll(){
+    var st=window.scrollY||document.documentElement.scrollTop;
+    var h=document.documentElement.scrollHeight-window.innerHeight;
+    var p=h>0?Math.min(100,st/h*100):0;
+    pf.style.width=p+'%'; vRead.textContent=Math.round(p)+'%'; mRead.style.width=p+'%';
+  }
+  window.addEventListener('scroll',onScroll,{passive:true});
+  window.addEventListener('resize',onScroll); onScroll();
+
+  function rank(right){
+    if(right===total) return ['首席文献审读者','S'];
+    if(right>=5) return ['资深文献审读者','A'];
+    if(right>=3) return ['见习审读者','B'];
+    return ['档案助理','C'];
+  }
+
+  function render(){
+    var right=0;
+    Q.forEach(function(q,i){ if(ans[i]===q.correct) right++; });
+    var rk=rank(right);
+    var html='<div class="scorebar"><div class="big">'+score+'<small> / '+MAX+'</small></div>'+
+      '<div class="rank">评级 '+rk[1]+' · '+rk[0]+'</div>'+
+      '<div style="font-size:12.5px;color:#8fb6a0;line-height:1.7">判断成立 '+right+' / '+total+
+      '　·　判断有误 '+(total-right)+' / '+total+'<br>准确度 '+Math.round(score/MAX*100)+'%　·　阅读进度 '+vRead.textContent+'</div></div>';
+    html+='<div class="sheet">';
+    Q.forEach(function(q,i){
+      var ok=(ans[i]===q.correct);
+      html+='<div class="row"><div class="rch">CH '+String(i+1).padStart(2,'0')+'</div>'+
+        '<div class="rq">'+q.tag+'：'+(ok?'判断成立，结论可复核':'判断有误，代价入档')+'</div>'+
+        '<div class="rs '+(ok?'ok':'no')+'">'+(ok?'成立 +15':'入档 +6')+'</div>'+
+        '<div class="rp">'+(ok?'15':'6')+'</div></div>';
+    });
+    html+='</div>';
+    html+='<button class="replay" id="replay">重新审读</button>';
+    result.innerHTML=html;
+    result.style.display='block';
+    document.getElementById('replay').addEventListener('click',reset);
+    settle.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+
+  function reset(){
+    ans={}; score=0;
+    [].slice.call(document.querySelectorAll('.quiz')).forEach(function(q){
+      [].slice.call(q.querySelectorAll('.opt')).forEach(function(b){
+        b.classList.remove('done','right','wrong','mute');
+        var m=b.querySelector('.mark'); if(m) m.remove();
+      });
+      var fb=q.querySelector('.fb'); fb.className='fb'; fb.innerHTML='';
+    });
+    result.style.display='none'; result.innerHTML='';
+    lockmsg.style.display='block';
+    hud(); onScroll();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  [].slice.call(document.querySelectorAll('.quiz')).forEach(function(box){
+    var qi=parseInt(box.getAttribute('data-q'),10);
+    var opts=[].slice.call(box.querySelectorAll('.opt'));
+    opts.forEach(function(btn,oi){
+      btn.addEventListener('click',function(){
+        if(ans[qi]!==undefined) return;
+        ans[qi]=oi;
+        var q=Q[qi], ok=(oi===q.correct);
+        score += ok?15:6;
+        opts.forEach(function(b,j){
+          b.classList.add('done');
+          if(j===q.correct){ b.classList.add('right');
+            b.insertAdjacentHTML('beforeend','<span class="mark">正确判断</span>'); }
+          else if(j===oi){ b.classList.add('wrong');
+            b.insertAdjacentHTML('beforeend','<span class="mark">代价</span>'); }
+          else { b.classList.add('mute'); }
+        });
+        var fb=box.querySelector('.fb');
+        fb.innerHTML='<div class="verdict '+(ok?'ok':'no')+'"><b>'+(ok?'判断成立':'判断有误')+'</b> · '+
+          (ok?'证据链补全，计分 +15':'代价入档，计分 +6')+'</div>'+
+          '<div class="line"><span>判断结论</span>'+q.cost[oi]+'</div>'+
+          '<div class="line cost"><span>代价</span>'+
+            (ok?'无。该判断不产生后续核对成本，可直接引用。':'需在后续章节回头补正：一处定级错误会让整条引用链降权。')+'</div>'+
+          '<div class="line"><span>解析</span>'+q.explain+'</div>'+
+          '<div class="line score">SCORE +'+(ok?15:6)+'　·　CURRENT '+score+' / '+MAX+'</div>';
+        fb.classList.add('on');
+        hud();
+        if(Object.keys(ans).length===total) setTimeout(render,520);
+      });
+    });
+  });
+  hud();
+})();
+</script>
+</body>
+</html>

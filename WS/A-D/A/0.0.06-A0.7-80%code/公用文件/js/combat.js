@@ -45,6 +45,37 @@ function blockDamage(damage, attackerX, attackerY) {
     return true;
 }
 
+// 投射物统一命中判定：先扫敌人，首个命中的单位即返回；否则再单独结算 boss
+function scanProjectileHit(b, onHitEnemy) {
+    const box = { x: b.x, y: b.y, w: b.w, h: b.h };
+    for (let e of enemies) {
+        if (!rectCollide(box, e)) continue;
+        if (e.canBeDamaged !== false) {
+            if (onHitEnemy) onHitEnemy(e);
+            Dot.deal(e, b.damage);
+            e.stun = STUN_DUR;
+            e.hitFlash = 5;
+            triggerPriestEffects(e, b.damage);
+            triggerIceWingsFreeze(e);
+        }
+        return true;
+    }
+    if (boss && rectCollide(box, boss)) {
+        Dot.deal(boss, b.damage);
+        triggerPriestEffects(boss, b.damage);
+        triggerIceWingsFreeze(boss);
+        return true;
+    }
+    return false;
+}
+
+// 火焰法杖火球：命中敌人时叠加燃烧层数
+function igniteOnHit(e) {
+    e.fireLevel = Math.min(4, (e.fireLevel || 0) + 1);
+    e.fireLastDamage = performance.now();
+    e.fireLastDecay = performance.now();
+}
+
 function updateProjectiles() {
     for (let i = projectiles.length - 1; i >= 0; i--) {
         let b = projectiles[i];
@@ -180,9 +211,9 @@ function updateProjectiles() {
             continue;
         }
         
-        // ===== 弓箭 =====
-        if (b.isArrow) {
-            b.vy += (b.gravity !== undefined ? b.gravity : ARROW_GRAV);
+        // ===== 弓箭 / 火焰法杖火球：共用飞行与命中判定 =====
+        if (b.isArrow || b.isFireball) {
+            if (b.isArrow) b.vy += (b.gravity !== undefined ? b.gravity : ARROW_GRAV);
             b.x += b.vx;
             b.y += b.vy;
             b.life--;
@@ -191,70 +222,13 @@ function updateProjectiles() {
                 continue;
             }
             if (b.hasHit) continue;
-            let hit = false;
-            for (let e of enemies) {
-                if (rectCollide({x: b.x, y: b.y, w: b.w, h: b.h}, e)) {
-                    if (e.canBeDamaged !== false) {
-                        Dot.deal(e, b.damage);
-                        e.stun = STUN_DUR;
-                        e.hitFlash = 5;
-                        triggerPriestEffects(e, b.damage);
-                        triggerIceWingsFreeze(e);
-                    }
-                    hit = true;
-                    b.hasHit = true;
-                    break;
-                }
-            }
-            if (!hit && boss && rectCollide({x: b.x, y: b.y, w: b.w, h: b.h}, boss)) {
-                Dot.deal(boss, b.damage);
-                hit = true;
+            if (scanProjectileHit(b, b.isFireball ? igniteOnHit : null)) {
                 b.hasHit = true;
-                triggerPriestEffects(boss, b.damage);
-                triggerIceWingsFreeze(boss);
-            }
-            if (hit) projectiles.splice(i, 1);
-            continue;
-        }
-        
-        // ===== 火焰法杖火球 =====
-        if (b.isFireball) {
-            b.x += b.vx;
-            b.y += b.vy;
-            b.life--;
-            if (b.life <= 0 || b.x < -100 || b.x > WORLD_W + 100 || b.y < -100 || b.y > WORLD_H + 100) {
                 projectiles.splice(i, 1);
-                continue;
             }
-            if (b.hasHit) continue;
-            let hit = false;
-            for (let e of enemies) {
-                if (rectCollide({x: b.x, y: b.y, w: b.w, h: b.h}, e)) {
-                    if (e.canBeDamaged !== false) {
-                        e.fireLevel = Math.min(4, (e.fireLevel || 0) + 1);
-                        e.fireLastDamage = performance.now();
-                        e.fireLastDecay = performance.now();
-                        Dot.deal(e, b.damage);
-                        e.stun = STUN_DUR;
-                        e.hitFlash = 5;
-                        triggerPriestEffects(e, b.damage);
-                        triggerIceWingsFreeze(e);
-                    }
-                    hit = true;
-                    b.hasHit = true;
-                    break;
-                }
-            }
-            if (!hit && boss && rectCollide({x: b.x, y: b.y, w: b.w, h: b.h}, boss)) {
-                Dot.deal(boss, b.damage);
-                hit = true;
-                b.hasHit = true;
-                triggerPriestEffects(boss, b.damage);
-                triggerIceWingsFreeze(boss);
-            }
-            if (hit) projectiles.splice(i, 1);
             continue;
         }
+
     }
 
     // ===== 黑洞权杖：黑洞区域（持续伤害 + 吸附） =====
@@ -351,64 +325,4 @@ function getSlantLaserEndpoints(centerX, angle) {
     const startX = centerX - crossY / k;
     const endX = centerX + (WORLD_H - crossY) / k;
     return { startX, endX };
-}
-
-function updateLaser(now) {
-    if (!boss) return;
-    const bossCenter = boss.x + boss.w/2, playerCenter = player.x + player.w/2;
-    const distance = Math.abs(bossCenter - playerCenter);
-    const isActive = (distance < CHUNK_SIZE);
-    if (isActive && lasers.length === 0 && now - lastLaser >= LASER_CD) {
-        const targetX = player.x + player.w/2;
-        lasers = [
-            { state: 'warn', startTime: now, x: targetX, angle: 0, factor: 0, lastDamage: 0, blink: 0 },
-            { state: 'warn', startTime: now, x: targetX, angle: -Math.PI/6, factor: 0, lastDamage: 0, blink: 0 },
-            { state: 'warn', startTime: now, x: targetX, angle: Math.PI/6, factor: 0, lastDamage: 0, blink: 0 }
-        ];
-        lastLaser = now;
-    }
-    for (let i = 0; i < lasers.length; i++) {
-        const l = lasers[i];
-        if (l.state === 'warn') {
-            l.blink = (l.blink + 0.1) % 1;
-            if (now - l.startTime >= LASER_WARN) {
-                l.state = 'act';
-                l.startTime = now;
-                l.factor = 0;
-            }
-        } else if (l.state === 'act') {
-            const elapsed = now - l.startTime;
-            if (elapsed >= LASER_ACT) {
-                lasers.splice(i,1);
-                i--;
-                continue;
-            }
-            l.factor = Math.min(1, elapsed / LASER_ACT);
-            if (now - l.lastDamage >= LASER_INTERVAL) {
-                let startX, endX;
-                if (l.angle === 0) { startX = l.x; endX = l.x; }
-                else { const eps = getSlantLaserEndpoints(l.x, l.angle); startX = eps.startX; endX = eps.endX; }
-                const startY = 0, endY = WORLD_H;
-                const px = player.x + player.w/2, py = player.y + player.h/2;
-                const ax = px - startX, ay = py - startY, bx = endX - startX, by = endY - startY;
-                const dot = ax * bx + ay * by, len2 = bx * bx + by * by;
-                let t = (len2 > 0) ? dot / len2 : 0;
-                t = Math.max(0, Math.min(1, t));
-                const projX = startX + t * bx, projY = startY + t * by;
-                if (Math.hypot(px - projX, py - projY) < 15) {
-                    let damage = LASER_DMG;
-                    damage = applyPrayerProtection(damage);
-                    if (blockDamage(damage, bossCenter, boss.y)) {
-                        lasers.splice(i,1);
-                        i--;
-                        continue;
-                    }
-                    addShieldCharge(20);
-                    playerHP = Math.max(0, playerHP - damage);
-                    lasers.splice(i,1);
-                    i--;
-                } else l.lastDamage = now;
-            }
-        }
-    }
 }
